@@ -1,13 +1,16 @@
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.22 /uv /bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy FASTEMBED_CACHE_PATH=/opt/fastembed
 
 WORKDIR /app
 
 # Install dependencies first so code changes don't invalidate this layer.
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
+
+# Bake the embedding model into the image so uploads never wait on a download.
+RUN uv run --no-sync python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')"
 
 COPY . .
 RUN uv sync --frozen --no-dev
