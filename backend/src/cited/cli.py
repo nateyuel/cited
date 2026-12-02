@@ -9,7 +9,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from cited.db import get_engine
-from cited.eval.library import fetch_library, ingest_library
+from cited.eval.library import fetch_library, ingest_library, library_document_ids
 from cited.eval.runner import KS, MODES, per_question, run_retrieval, summarize
 from cited.eval.testset import check_testset, load_testset
 from cited.ingest.embed import get_embedder
@@ -62,6 +62,10 @@ def main(argv: list[str] | None = None) -> None:
         summaries: dict[str, dict[str, object]] = {}
         details: dict[str, list[dict[str, object]]] = {}
         with Session(get_engine()) as session:
+            try:
+                document_ids = library_document_ids(session, testset.documents)
+            except LookupError as exc:
+                raise SystemExit(str(exc)) from exc
             embedder, reranker = get_embedder(), get_reranker()
             for mode in modes:
                 # The first pass loads models and warms caches, so only the second is timed.
@@ -69,6 +73,7 @@ def main(argv: list[str] | None = None) -> None:
                     "mode": mode,
                     "embedder": embedder,
                     "reranker": reranker,
+                    "document_ids": document_ids,
                     "rerank_depth": args.rerank_depth,
                 }
                 run_retrieval(session, testset, **options)

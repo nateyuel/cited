@@ -41,6 +41,8 @@ def search(
 ) -> list[Hit]:
     """Return the `top_k` chunks that best answer `query`, best first.
 
+    `document_ids` limits the search to those documents; None searches all of them.
+
     `vector` and `keyword` use one retriever; `hybrid` fuses both with reciprocal
     rank fusion; `hybrid_rerank` also reorders the fused candidates with a
     cross-encoder, scoring only the best `rerank_depth` fused candidates because the
@@ -73,8 +75,11 @@ def _vector_ids(
     session: Session, vector: list[float], limit: int, document_ids: list[int] | None
 ) -> list[int]:
     stmt = select(Chunk.id).order_by(Chunk.embedding.cosine_distance(vector)).limit(limit)
-    if document_ids:
+    if document_ids is not None:
         stmt = stmt.where(Chunk.document_id.in_(document_ids))
+        # HNSW filters after the index scan, so a selective filter could return fewer
+        # than `limit` rows. Iterative scans keep reading the index until it has enough.
+        session.execute(text("SET LOCAL hnsw.iterative_scan = strict_order"))
     return list(session.scalars(stmt))
 
 
@@ -99,13 +104,16 @@ def _keyword_ids(
         .order_by(func.ts_rank_cd(Chunk.tsv, tsquery).desc())
         .limit(limit)
     )
-    if document_ids:
+    if document_ids is not None:
         stmt = stmt.where(Chunk.document_id.in_(document_ids))
     return list(session.scalars(stmt))
 
 
 def _hits(session: Session, scored_ids: list[tuple[int, float]]) -> list[Hit]:
-    """Load chunks for (id, score) pairs, keeping the given order."""
+    """Load chunks for (id, score) pairs, keeping the given order.
+
+    Ids whose chunk was deleted in the meantime are skipped.
+    """
     if not scored_ids:
         return []
     rows = session.execute(
@@ -125,5 +133,6 @@ def _hits(session: Session, scored_ids: list[tuple[int, float]]) -> list[Hit]:
             score=score,
         )
         for chunk_id, score in scored_ids
+        if chunk_id in by_id
         for chunk, filename in [by_id[chunk_id]]
     ]

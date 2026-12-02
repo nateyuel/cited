@@ -33,8 +33,11 @@ def run_retrieval(
     mode: Mode,
     embedder: Embedder,
     reranker: Reranker,
+    document_ids: list[int],
     rerank_depth: int = RERANK_DEPTH,
 ) -> list[QuestionResult]:
+    """Search each question within `document_ids`, the library, so other uploads in the
+    database cannot change the result."""
     results: list[QuestionResult] = []
     for q in testset.questions:
         started = time.perf_counter()
@@ -45,6 +48,7 @@ def run_retrieval(
             reranker=reranker,
             mode=mode,
             top_k=DEPTH,
+            document_ids=document_ids,
             rerank_depth=rerank_depth,
         )
         latency_ms = (time.perf_counter() - started) * 1000

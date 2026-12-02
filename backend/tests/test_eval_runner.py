@@ -1,7 +1,9 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from cited.db import get_engine
+from cited.eval.library import library_document_ids
 from cited.eval.runner import QuestionResult, run_retrieval, summarize
 from cited.eval.testset import LibraryDocument, Question, TestSet
 from tests.fakes import ReverseReranker, TopicEmbedder, seed
@@ -36,6 +38,9 @@ def make_testset() -> TestSet:
 def test_run_retrieval_ranks_the_expected_page_for_each_question(client: TestClient) -> None:
     with Session(get_engine()) as session:
         seed(session, ["alpha opening page", "beta second page"])
+        library = library_document_ids(session, make_testset().documents)
+        # A document outside the library that would otherwise outrank the expected page.
+        seed(session, ["alpha alpha alpha"], filename="other.pdf")
 
         results = run_retrieval(
             session,
@@ -43,6 +48,7 @@ def test_run_retrieval_ranks_the_expected_page_for_each_question(client: TestCli
             mode="keyword",
             embedder=TopicEmbedder(),
             reranker=ReverseReranker(),
+            document_ids=library,
         )
 
     by_id = {r.question_id: r for r in results}
@@ -68,3 +74,10 @@ def test_summarize_scores_only_answerable_questions() -> None:
     assert summary["mrr"] == 0.417
     assert summary["median_top_score_answerable"] == 1.0
     assert summary["median_top_score_unanswerable"] == -3.0
+
+
+def test_library_document_ids_reports_documents_that_are_not_ingested(
+    client: TestClient,
+) -> None:
+    with Session(get_engine()) as session, pytest.raises(LookupError, match=r"doc\.pdf"):
+        library_document_ids(session, make_testset().documents)

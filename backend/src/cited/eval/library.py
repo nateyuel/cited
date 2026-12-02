@@ -50,5 +50,18 @@ def ingest_library(
     return lines
 
 
+def library_document_ids(session: Session, documents: list[LibraryDocument]) -> list[int]:
+    """Database ids of the library documents; raises if one has not been ingested."""
+    files = [doc.file for doc in documents]
+    rows = session.execute(
+        select(Document.filename, Document.id).where(Document.filename.in_(files))
+    ).all()
+    found = {filename for filename, _ in rows}
+    missing = [f for f in files if f not in found]
+    if missing:
+        raise LookupError(f"not ingested: {missing}; run `cited eval ingest`")
+    return [document_id for _, document_id in rows]
+
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()

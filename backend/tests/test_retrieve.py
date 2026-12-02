@@ -81,6 +81,22 @@ def test_search_can_be_limited_to_documents(client: TestClient) -> None:
         assert [h.text for h in hits] == ["alpha one"]
 
 
+def test_an_empty_document_filter_matches_nothing(client: TestClient) -> None:
+    with Session(get_engine()) as session:
+        seed(session, ["alpha one"])
+
+        for mode in ("vector", "keyword", "hybrid_rerank"):
+            hits = search(
+                session,
+                "alpha",
+                embedder=TopicEmbedder(),
+                reranker=ReverseReranker(),
+                mode=mode,
+                document_ids=[],
+            )
+            assert hits == [], mode
+
+
 def test_a_query_with_no_searchable_terms_returns_nothing(client: TestClient) -> None:
     with Session(get_engine()) as session:
         seed(session, ["alpha one"])
