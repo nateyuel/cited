@@ -29,6 +29,9 @@ class FakeEmbedder:
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [[float(len(t) % 7)] * EMBEDDING_DIM for t in texts]
 
+    def embed_query(self, query: str) -> list[float]:
+        return self.embed([query])[0]
+
 
 @pytest.fixture(scope="session", autouse=True)
 def test_database() -> None:

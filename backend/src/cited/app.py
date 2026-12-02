@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from cited.config import get_settings
 from cited.db import database_ready
 from cited.documents import router as documents_router
+from cited.retrieve.router import router as search_router
 
 
 class Health(BaseModel):
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(documents_router)
+    app.include_router(search_router)
 
     @app.get("/health")
     def health(response: Response) -> Health:

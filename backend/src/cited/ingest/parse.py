@@ -1,5 +1,6 @@
 """Extract text blocks with their page number and bounding box from a PDF."""
 
+import re
 from dataclasses import dataclass
 
 import pymupdf
@@ -16,6 +17,15 @@ class Block:
 
 class InvalidPdfError(ValueError):
     """The bytes are not a readable PDF."""
+
+
+def clean_block_text(text: str) -> str:
+    """Join words hyphenated across a line break and collapse whitespace.
+
+    Only lowercase-to-lowercase breaks are joined, so "magni-\ntude" becomes
+    "magnitude" while "AI-\nRMF" keeps its hyphen.
+    """
+    return " ".join(re.sub(r"(?<=[a-z])-\n(?=[a-z])", "", text).split())
 
 
 def parse_pdf(data: bytes) -> tuple[int, list[Block]]:
@@ -39,7 +49,7 @@ def parse_pdf(data: bytes) -> tuple[int, list[Block]]:
         blocks: list[Block] = []
         for page in doc:
             for x0, y0, x1, y1, text, _, kind in page.get_text("blocks", sort=True):
-                cleaned = " ".join(str(text).split())
+                cleaned = clean_block_text(str(text))
                 if kind == 0 and cleaned:
                     blocks.append(Block(page.number + 1, cleaned, (x0, y0, x1, y1)))
         return doc.page_count, blocks

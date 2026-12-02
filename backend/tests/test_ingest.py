@@ -1,7 +1,7 @@
 import pytest
 
 from cited.ingest.chunk import chunk_blocks
-from cited.ingest.parse import Block, InvalidPdfError, parse_pdf
+from cited.ingest.parse import Block, InvalidPdfError, clean_block_text, parse_pdf
 from tests.pdfs import make_pdf
 
 
@@ -72,3 +72,11 @@ def test_a_block_longer_than_the_limit_is_its_own_chunk() -> None:
     chunks = chunk_blocks([block(1, "Intro."), block(1, long_text)], max_words=10)
 
     assert [c.text for c in chunks] == ["Intro.", long_text]
+
+
+def test_words_hyphenated_across_a_line_break_are_rejoined() -> None:
+    assert clean_block_text("the magni-\ntude of harm") == "the magnitude of harm"
+
+
+def test_a_hyphen_before_a_capital_is_kept() -> None:
+    assert clean_block_text("the AI-\nRMF") == "the AI- RMF"

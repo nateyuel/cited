@@ -9,13 +9,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from cited.db import get_session
-from cited.ingest.chunk import chunk_blocks
 from cited.ingest.embed import Embedder, get_embedder
-from cited.ingest.parse import InvalidPdfError, parse_pdf
+from cited.ingest.parse import InvalidPdfError
+from cited.ingest.service import NoTextError, ingest_pdf
 from cited.models import Chunk, Document
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
-MAX_FILENAME_LENGTH = 255
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -45,30 +44,10 @@ def upload_document(file: UploadFile, session: SessionDep, embedder: EmbedderDep
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "PDF is larger than 25 MB")
     try:
-        page_count, blocks = parse_pdf(data)
-    except InvalidPdfError as exc:
+        document = ingest_pdf(session, embedder, file.filename or "", data)
+    except (InvalidPdfError, NoTextError) as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
-
-    chunks = chunk_blocks(blocks)
-    if not chunks:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "no extractable text (scanned PDFs are not supported yet)",
-        )
-
-    vectors = embedder.embed([c.text for c in chunks])
-    document = Document(
-        filename=(file.filename or "document.pdf")[:MAX_FILENAME_LENGTH],
-        page_count=page_count,
-        pdf=data,
-        chunks=[
-            Chunk(position=i, page=c.page, text=c.text, bboxes=c.bboxes, embedding=v)
-            for i, (c, v) in enumerate(zip(chunks, vectors, strict=True))
-        ],
-    )
-    session.add(document)
-    session.commit()
-    return _document_out(document, len(chunks))
+    return _document_out(document, len(document.chunks))
 
 
 @router.get("")

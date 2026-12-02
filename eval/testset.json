@@ -1,0 +1,458 @@
+{
+  "documents": [
+    {
+      "file": "nist-ai-rmf-1.0.pdf",
+      "title": "NIST AI Risk Management Framework 1.0 (NIST AI 100-1)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+    },
+    {
+      "file": "nist-csf-2.0.pdf",
+      "title": "NIST Cybersecurity Framework 2.0 (NIST CSWP 29)",
+      "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    }
+  ],
+  "questions": [
+    {
+      "id": "rmf-01",
+      "question": "What are the four functions that make up the AI RMF Core?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        8,
+        25
+      ],
+      "evidence": "GOVERN, MAP, MEASURE, and MANAGE"
+    },
+    {
+      "id": "rmf-02",
+      "question": "Which characteristics make an AI system trustworthy according to the framework?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        8,
+        17
+      ],
+      "evidence": "valid and reliable, safe, secure and resilient"
+    },
+    {
+      "id": "rmf-03",
+      "question": "How does the framework define risk?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        9
+      ],
+      "evidence": "composite measure of an event"
+    },
+    {
+      "id": "rmf-04",
+      "question": "Does the framework tell organizations how much risk they should be willing to accept?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        12
+      ],
+      "evidence": "it does not prescribe risk tolerance"
+    },
+    {
+      "id": "rmf-05",
+      "question": "Can accuracy and robustness conflict with each other in an AI system?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        19
+      ],
+      "evidence": "Accuracy and robustness contribute to the validity and trustworthiness of AI systems"
+    },
+    {
+      "id": "rmf-06",
+      "question": "When is an AI system considered safe?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        19
+      ],
+      "evidence": "human life, health, property, or the environment is endangered"
+    },
+    {
+      "id": "rmf-07",
+      "question": "Which kinds of AI bias does the framework say organizations should manage?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        23
+      ],
+      "evidence": "systemic, computational and statistical, and human-cognitive"
+    },
+    {
+      "id": "rmf-08",
+      "question": "What is an AI RMF profile?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        38
+      ],
+      "evidence": "use-case profiles are implementations of the AI RMF functions"
+    },
+    {
+      "id": "rmf-09",
+      "question": "By when is a formal community review of the framework expected?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        3
+      ],
+      "evidence": "no later than 2028"
+    },
+    {
+      "id": "rmf-10",
+      "question": "Why is a missing human baseline a problem when measuring AI risk?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        11
+      ],
+      "evidence": "baseline metrics for comparison"
+    },
+    {
+      "id": "rmf-11",
+      "question": "What makes third-party data and software hard to handle when measuring risk?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        10
+      ],
+      "evidence": "Third-party data or systems can accelerate research and development"
+    },
+    {
+      "id": "rmf-12",
+      "question": "Who counts as an AI actor?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        7
+      ],
+      "evidence": "those who play an active role in the AI system lifecycle"
+    },
+    {
+      "id": "rmf-13",
+      "question": "What does GOVERN 1.7 require?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        28
+      ],
+      "evidence": "GOVERN 1.7: Processes and procedures are in place for decommissioning"
+    },
+    {
+      "id": "rmf-14",
+      "question": "What does the subcategory GOVERN 1.1 say about laws and regulations?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        27
+      ],
+      "evidence": "GOVERN 1.1: Legal and regulatory requirements involving AI are understood"
+    },
+    {
+      "id": "rmf-15",
+      "question": "What must be demonstrated before an AI system is deployed under MEASURE 2.5?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        34
+      ],
+      "evidence": "MEASURE 2.5: The AI system to be deployed is demonstrated to be valid and reliable"
+    },
+    {
+      "id": "rmf-16",
+      "question": "Which subcategory covers understanding the intended purpose of an AI system?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        31
+      ],
+      "evidence": "MAP 1.1: Intended purposes, potentially beneficial uses"
+    },
+    {
+      "id": "rmf-17",
+      "question": "Is governance a one-time step or something applied across the other functions?",
+      "answerable": true,
+      "expected_doc": "nist-ai-rmf-1.0.pdf",
+      "expected_pages": [
+        5
+      ],
+      "evidence": "Governance is designed to be a cross-cutting function"
+    },
+    {
+      "id": "csf-01",
+      "question": "What are the six core functions of the Cybersecurity Framework?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        8
+      ],
+      "evidence": "GOVERN, IDENTIFY, PROTECT, DETECT, RESPOND, and RECOVER"
+    },
+    {
+      "id": "csf-02",
+      "question": "What do the gaps in the Subcategory numbering mean?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        20
+      ],
+      "evidence": "gaps in numbering indicate CSF 1.1 Subcategories that were relocated in CSF 2.0"
+    },
+    {
+      "id": "csf-03",
+      "question": "What is the difference between a Current Profile and a Target Profile?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        11
+      ],
+      "evidence": "A Target Profile specifies the desired outcomes"
+    },
+    {
+      "id": "csf-04",
+      "question": "What are the four implementation tiers?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        12
+      ],
+      "evidence": "Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4)"
+    },
+    {
+      "id": "csf-05",
+      "question": "What does GV.OC-04 cover?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        21
+      ],
+      "evidence": "GV.OC-04: Critical objectives, capabilities, and services"
+    },
+    {
+      "id": "csf-06",
+      "question": "Which subcategory is about keeping hardware inventories?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        23
+      ],
+      "evidence": "ID.AM-01: Inventories of hardware managed by the organization are maintained"
+    },
+    {
+      "id": "csf-07",
+      "question": "What does PR.AA-01 require?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        24
+      ],
+      "evidence": "PR.AA-01: Identities and credentials for authorized users"
+    },
+    {
+      "id": "csf-08",
+      "question": "What does RS.MA-01 say about the incident response plan?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        27
+      ],
+      "evidence": "RS.MA-01: The incident response plan is executed"
+    },
+    {
+      "id": "csf-09",
+      "question": "What does RC.RP-01 describe?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        27
+      ],
+      "evidence": "RC.RP-01: The recovery portion of the incident response plan"
+    },
+    {
+      "id": "csf-10",
+      "question": "What does DE.CM-01 say about networks?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        26
+      ],
+      "evidence": "DE.CM-01: Networks and network services are monitored"
+    },
+    {
+      "id": "csf-11",
+      "question": "What does GV.SC-01 establish?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        22
+      ],
+      "evidence": "GV.SC-01: A cybersecurity supply chain risk management program"
+    },
+    {
+      "id": "csf-12",
+      "question": "Is the framework meant only for large organizations?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        7
+      ],
+      "evidence": "tailored for use by all organizations regardless of size"
+    },
+    {
+      "id": "csf-13",
+      "question": "Where can people send suggestions for online informative references?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        14
+      ],
+      "evidence": "olir@nist.gov"
+    },
+    {
+      "id": "csf-14",
+      "question": "What does the Detect function enable?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        9
+      ],
+      "evidence": "DETECT enables the timely discovery and analysis of anomalies"
+    },
+    {
+      "id": "csf-15",
+      "question": "What does the Recover function support?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        9
+      ],
+      "evidence": "RECOVER supports the timely restoration of normal operations"
+    },
+    {
+      "id": "csf-16",
+      "question": "Do the six functions happen in sequence or at the same time?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        10
+      ],
+      "evidence": "actions that support RESPOND and RECOVER should be ready at all times"
+    },
+    {
+      "id": "csf-17",
+      "question": "Which subcategory protects the confidentiality of data at rest?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        25
+      ],
+      "evidence": "PR.DS-01: The confidentiality, integrity, and availability of data-at-rest are protected"
+    },
+    {
+      "id": "csf-18",
+      "question": "Which subcategory identifies improvements from evaluations?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        24
+      ],
+      "evidence": "ID.IM-01: Improvements are identified from evaluations"
+    },
+    {
+      "id": "csf-19",
+      "question": "How should an organization gather information to prepare an Organizational Profile?",
+      "answerable": true,
+      "expected_doc": "nist-csf-2.0.pdf",
+      "expected_pages": [
+        12
+      ],
+      "evidence": "Gather the information needed to prepare the Organizational Profile"
+    },
+    {
+      "id": "none-01",
+      "question": "What is the maximum penalty under the EU AI Act for prohibited practices?",
+      "answerable": false,
+      "absent": [
+        "penalty",
+        "penalties",
+        "EU AI Act"
+      ]
+    },
+    {
+      "id": "none-02",
+      "question": "Which GPU does NIST recommend for training large models?",
+      "answerable": false,
+      "absent": [
+        "GPU"
+      ]
+    },
+    {
+      "id": "none-03",
+      "question": "How long must passwords be under the Cybersecurity Framework?",
+      "answerable": false,
+      "absent": [
+        "password"
+      ]
+    },
+    {
+      "id": "none-04",
+      "question": "What does an AI RMF training course cost?",
+      "answerable": false,
+      "absent": [
+        "price",
+        "tuition"
+      ]
+    },
+    {
+      "id": "none-05",
+      "question": "Who won the 2022 FIFA World Cup?",
+      "answerable": false,
+      "absent": [
+        "FIFA",
+        "World Cup"
+      ]
+    },
+    {
+      "id": "none-06",
+      "question": "Which encryption algorithm does the Cybersecurity Framework require for data at rest?",
+      "answerable": false,
+      "absent": [
+        "AES"
+      ]
+    },
+    {
+      "id": "none-07",
+      "question": "What minimum accuracy percentage must a deployed model reach under the AI RMF?",
+      "answerable": false,
+      "absent": [
+        "percent",
+        "percentage"
+      ]
+    },
+    {
+      "id": "none-08",
+      "question": "Which cloud provider does the Cybersecurity Framework recommend?",
+      "answerable": false,
+      "absent": [
+        "AWS",
+        "Azure"
+      ]
+    },
+    {
+      "id": "none-09",
+      "question": "What does the Cybersecurity Framework say about quantum computers?",
+      "answerable": false,
+      "absent": [
+        "quantum"
+      ]
+    }
+  ]
+}
