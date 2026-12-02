@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from cited.config import get_settings
 from cited.ingest.chunk import chunk_blocks
 from cited.ingest.embed import Embedder
 from cited.ingest.parse import parse_pdf
@@ -21,7 +22,7 @@ def ingest_pdf(session: Session, embedder: Embedder, filename: str, data: bytes)
     PDF without text.
     """
     page_count, blocks = parse_pdf(data)
-    chunks = chunk_blocks(blocks)
+    chunks = chunk_blocks(blocks, get_settings().chunk_max_words)
     if not chunks:
         raise NoTextError("no extractable text (scanned PDFs are not supported yet)")
 

@@ -102,3 +102,18 @@ def test_a_query_with_no_searchable_terms_returns_nothing(client: TestClient) ->
         seed(session, ["alpha one"])
 
         assert run(session, "?!", "keyword") == []
+
+
+def test_ties_are_returned_in_a_stable_order(client: TestClient) -> None:
+    with Session(get_engine()) as session:
+        ids = seed(session, ["alpha same text"] * 4)
+
+        for mode in ("keyword", "vector"):
+            hits = search(
+                session,
+                "alpha",
+                embedder=TopicEmbedder(),
+                reranker=ReverseReranker(),
+                mode=mode,
+            )
+            assert [h.chunk_id for h in hits] == ids, mode

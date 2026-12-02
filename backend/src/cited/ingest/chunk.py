@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from itertools import groupby
 
-from cited.ingest.parse import Block, Rect
+from cited.ingest.blocks import Block, Rect
 
-MAX_WORDS = 280
+# Chosen on the eval: 120 and 180 words were within noise, 280 and 400 retrieved worse. Smaller
+# chunks keep one list item or paragraph from being buried among unrelated ones.
+MAX_WORDS = 180
 HEADING_MAX_WORDS = 12
 
 

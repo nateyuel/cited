@@ -6,13 +6,16 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from cited.config import get_settings
 from cited.db import get_engine
 from cited.eval.library import fetch_library, ingest_library, library_document_ids
 from cited.eval.runner import KS, MODES, per_question, run_retrieval, summarize
 from cited.eval.testset import check_testset, load_testset
 from cited.ingest.embed import get_embedder
+from cited.models import Chunk
 from cited.retrieve.rerank import get_reranker
 from cited.retrieve.search import RERANK_DEPTH
 
@@ -64,6 +67,11 @@ def main(argv: list[str] | None = None) -> None:
         with Session(get_engine()) as session:
             try:
                 document_ids = library_document_ids(session, testset.documents)
+                chunk_count = session.scalar(
+                    select(func.count())
+                    .select_from(Chunk)
+                    .where(Chunk.document_id.in_(document_ids))
+                )
             except LookupError as exc:
                 raise SystemExit(str(exc)) from exc
             embedder, reranker = get_embedder(), get_reranker()
@@ -85,7 +93,16 @@ def main(argv: list[str] | None = None) -> None:
             runs = eval_dir / "runs"
             runs.mkdir(exist_ok=True)
             stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-            record = {"created_at": stamp, "modes": summaries, "questions": details}
+            record = {
+                "created_at": stamp,
+                "config": {
+                    "chunk_max_words": get_settings().chunk_max_words,
+                    "rerank_depth": args.rerank_depth,
+                    "chunks": chunk_count,
+                },
+                "modes": summaries,
+                "questions": details,
+            }
             (runs / f"{stamp}.json").write_text(json.dumps(record, indent=2) + "\n")
             print(f"saved eval/runs/{stamp}.json")
 

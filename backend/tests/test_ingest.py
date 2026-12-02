@@ -1,7 +1,8 @@
 import pytest
 
+from cited.ingest.blocks import Block
 from cited.ingest.chunk import chunk_blocks
-from cited.ingest.parse import Block, InvalidPdfError, clean_block_text, parse_pdf
+from cited.ingest.parse import InvalidPdfError, clean_block_text, parse_pdf
 from tests.pdfs import make_pdf
 
 

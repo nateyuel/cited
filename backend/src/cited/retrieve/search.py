@@ -74,7 +74,7 @@ def search(
 def _vector_ids(
     session: Session, vector: list[float], limit: int, document_ids: list[int] | None
 ) -> list[int]:
-    stmt = select(Chunk.id).order_by(Chunk.embedding.cosine_distance(vector)).limit(limit)
+    stmt = select(Chunk.id).order_by(Chunk.embedding.cosine_distance(vector), Chunk.id).limit(limit)
     if document_ids is not None:
         stmt = stmt.where(Chunk.document_id.in_(document_ids))
         # HNSW filters after the index scan, so a selective filter could return fewer
@@ -101,7 +101,9 @@ def _keyword_ids(
     stmt = (
         select(Chunk.id)
         .where(Chunk.tsv.op("@@")(tsquery))
-        .order_by(func.ts_rank_cd(Chunk.tsv, tsquery).desc())
+        # Many chunks share a rank, so ties are broken by id; otherwise the order, and
+        # the eval, would depend on where rows happen to sit on disk.
+        .order_by(func.ts_rank_cd(Chunk.tsv, tsquery).desc(), Chunk.id)
         .limit(limit)
     )
     if document_ids is not None:
