@@ -2,7 +2,7 @@
 
 Ask your documents questions and get answers where every sentence cites the exact page it came from, with the passage highlighted. When the documents don't support an answer, Cited says so instead of guessing.
 
-> Work in progress. Done: PDF ingestion and hybrid retrieval with a measured eval. Planned: server-verified citations that work with any LLM (free models by default), a PDF viewer with highlights, and an evaluation dashboard.
+> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, and a streaming answer API with checked citations, tried by hand with Groq and Gemini. Planned: a chat interface with a PDF viewer that highlights the cited passage, an answer-quality evaluation across models, and a hosted demo.
 
 ## Run locally
 
@@ -26,6 +26,28 @@ curl -X POST http://localhost:8000/search -H 'Content-Type: application/json' \
 ```
 
 `/search` takes a `mode`: `vector`, `keyword`, `hybrid` or `hybrid_rerank` (the default).
+
+## Ask a question
+
+Copy `backend/.env.example` to `backend/.env` and add a key for at least one provider (Groq, Gemini, or a local model through LM Studio or Ollama), then:
+
+```bash
+curl -N -X POST http://localhost:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question": "How does the framework define risk?"}'
+```
+
+The response is a stream of server-sent events: `sources` (the passages sent to the model), `token` (the answer as it is written), then `answer` with the checked result. Every stream ends with `done`.
+
+How an answer is checked:
+
+- The model must end each sentence with a citation such as `[c3: "words copied from passage c3"]`.
+- The server then checks that those words appear in that passage. A citation that fails is dropped and its sentence is marked `supported: false`, so a model cannot invent a source.
+- A quote must be at least four words long, so a short phrase cannot pass by chance. A model that quotes in shorter fragments will have true sentences marked unsupported.
+- Each surviving citation comes with the page number and the rectangles to highlight on that page. If the exact words cannot be found on the page (for example a word hyphenated across lines), the rectangles outline the whole passage and `exact` is `false`.
+
+When the documents do not contain the answer, the stream carries a `refusal` event with the closest passages instead of an answer. This happens in two places: before calling the model if the best reranker score is below `REFUSAL_THRESHOLD`, and when the model itself replies that the passages do not answer the question. If every provider fails, or a model stops before finishing, an `error` event explains why.
+
+Providers are tried in the order of `LLM_PROVIDERS`, and a rate limit or outage on one falls back to the next, but only before any text has been sent. A provider without its key is skipped.
 
 ## Develop
 
@@ -70,6 +92,8 @@ Results on the 36 answerable questions with the current settings (120-word chunk
 | keyword | 0.500 | 0.778 | 0.607 | 0.444 | 0.639 | 0.778 | 6 ms |
 | hybrid (vector + keyword, rank fusion) | 0.528 | 0.944 | 0.718 | 0.500 | 0.833 | 0.917 | 31 ms |
 | hybrid + rerank | 0.694 | 1.000 | 0.824 | 0.639 | 0.917 | 0.944 | 2.2 s |
+
+`/ask` sends the model the top 6 chunks from hybrid + rerank. For 35 of the 36 questions the answering sentence is among them.
 
 Retrieval is deterministic: ties in either ranking are broken by chunk id, so the same library gives the same numbers on every run. Each recorded run stores the settings it used.
 
