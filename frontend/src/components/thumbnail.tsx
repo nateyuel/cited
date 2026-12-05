@@ -4,8 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { pdfUrl } from "@/lib/client";
-import { loadPdfJs, PDF_ASSETS } from "@/lib/pdf";
+import { documentSource, loadPdfJs } from "@/lib/pdf";
 
 const MAX_PIXEL_RATIO = 2;
 
@@ -26,7 +25,7 @@ export function Thumbnail({
     async function draw() {
       const pdfjs = await loadPdfJs();
       if (cancelled) return;
-      const task = pdfjs.getDocument({ url: pdfUrl(documentId), ...PDF_ASSETS });
+      const task = pdfjs.getDocument(documentSource(documentId));
       destroy = () => void task.destroy();
       const pdf = await task.promise;
       const { info } = await pdf.getMetadata();

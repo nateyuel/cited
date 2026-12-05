@@ -26,6 +26,7 @@ _ERROR_MESSAGES = {
     "incomplete": "The language model stopped before finishing its answer.",
     "not_configured": "No language model is configured. Add an API key to backend/.env.",
     "internal": "Something went wrong while answering. Please try again.",
+    "limit_reached": "The demo has reached its daily limit. It resets at midnight UTC.",
 }
 
 
@@ -49,10 +50,14 @@ def stream_answer(
     llm: LLM,
     refusal_threshold: float,
     load_pdfs: PdfLoader,
+    allow_model: Callable[[], bool] = lambda: True,
 ) -> Iterator[str]:
-    """Stream the events for one question. The stream always ends with `done`."""
+    """Stream the events for one question. The stream always ends with `done`.
+
+    `allow_model` is asked just before a model would be called.
+    """
     try:
-        yield from _stream(question, hits, llm, refusal_threshold, load_pdfs)
+        yield from _stream(question, hits, llm, refusal_threshold, load_pdfs, allow_model)
     except Exception:
         # The response has already started, so an unexpected failure cannot become an
         # HTTP 500. Report it in the stream instead of cutting the connection.
@@ -67,11 +72,17 @@ def _stream(
     llm: LLM,
     refusal_threshold: float,
     load_pdfs: PdfLoader,
+    allow_model: Callable[[], bool],
 ) -> Iterator[str]:
     passages = [Passage.from_hit(i, hit) for i, hit in enumerate(hits, start=1)]
 
     if is_low_relevance(hits, refusal_threshold):
         yield sse("refusal", _refusal("low_relevance", passages))
+        yield sse("done", {})
+        return
+
+    if not allow_model():
+        yield sse("error", {"code": "limit_reached", "message": _ERROR_MESSAGES["limit_reached"]})
         yield sse("done", {})
         return
 

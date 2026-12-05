@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import type { AppConfig } from "@/lib/types";
 import type { Upload } from "@/lib/use-uploads";
 
 const STAGES: Record<Exclude<Upload["stage"], "failed">, string> = {
@@ -11,10 +12,12 @@ const STAGES: Record<Exclude<Upload["stage"], "failed">, string> = {
 };
 
 export function DropZone({
+  config,
   uploads,
   onFiles,
   onDismiss,
 }: {
+  config: AppConfig;
   uploads: Upload[];
   onFiles: (files: File[]) => void;
   onDismiss: (key: number) => void;
@@ -42,7 +45,9 @@ export function DropZone({
           Drop PDFs here, or <span className="marked">choose files</span>
         </span>
         <span className="font-mono text-xs text-muted">
-          Up to 25 MB each · the text must be selectable, not scanned
+          Up to {config.max_upload_mb} MB
+          {config.max_pages ? ` and ${config.max_pages} pages` : ""} each · the text must be
+          selectable, not scanned
         </span>
         <input
           type="file"
@@ -56,6 +61,14 @@ export function DropZone({
           }}
         />
       </label>
+
+      {config.demo && (
+        <p className="mt-3 mb-0 max-w-2xl text-sm leading-relaxed text-muted">
+          This is a public demo. You can keep {config.max_documents} documents, visible only to
+          this browser and deleted after {config.upload_ttl_hours} hours. Do not upload anything
+          confidential: the free model services behind it may keep what they are sent.
+        </p>
+      )}
 
       <ul aria-live="polite" className="mt-3 flex flex-col gap-2 empty:hidden">
         {uploads.map((upload) => (

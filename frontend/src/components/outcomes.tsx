@@ -34,6 +34,7 @@ const HEADINGS: Record<string, string> = {
   incomplete: "The answer was cut short.",
   not_configured: "No model is set up yet.",
   connection_lost: "The connection was lost.",
+  limit_reached: "The demo has reached a limit.",
 };
 
 export function FailureView({ error, onRetry }: { error: AskError; onRetry: () => void }) {

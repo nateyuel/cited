@@ -47,6 +47,7 @@ export function AnswerView({
   answer,
   byStatement,
   seconds,
+  saved,
   sources,
   active,
   hoverKey,
@@ -57,6 +58,7 @@ export function AnswerView({
   answer: Answer;
   byStatement: Numbered[][];
   seconds: number;
+  saved?: boolean;
   sources: Source[];
   active: Pick | null;
   /** The quote under the pointer, on either side, so its sentences can light up. */
@@ -148,7 +150,7 @@ export function AnswerView({
           unsupported || answer.rejected_citations ? "text-warn" : "text-muted"
         }`}
       >
-        {receipt(answer, seconds)}
+        {receipt(answer, seconds, saved)}
       </p>
       <div className="mt-1 flex flex-wrap gap-x-5">
         <button type="button" onClick={copy} className={TEXT_LINK}>

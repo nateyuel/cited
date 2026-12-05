@@ -49,6 +49,18 @@ When the documents do not contain the answer, the stream carries a `refusal` eve
 
 Providers are tried in the order of `LLM_PROVIDERS`, and a rate limit or outage on one falls back to the next, but only before any text has been sent. A provider without its key is skipped.
 
+## Demo mode
+
+Locally, whoever can reach the app owns the library. `DEMO_MODE=true` in `backend/.env` changes that for a server open to strangers:
+
+- Documents loaded by `uv run cited eval ingest` form a library that everyone can ask and nobody can delete.
+- A visitor's uploads are visible only to their browser and are removed after 24 hours: at most 3 documents, 30 pages and 10 MB each, 5 uploads an hour.
+- Questions are limited to 10 a minute and 60 a day for each address, with a daily cap on model answers for everyone (`DEMO_ANSWERS_PER_DAY`). Counters are kept in Postgres, and the address is stored only as a hash.
+- The suggested questions are answered once and then replayed. The receipt says so and gives the time the first answer took.
+- `/search` is closed, and the models are loaded at startup.
+
+Visitors are told apart by a random id their browser keeps and sends as `X-Visitor-Id`. It separates uploads; it is not authentication. Set `TRUST_PROXY=true` only behind a reverse proxy you run, so that the limits see the real client address.
+
 ## Develop
 
 Backend (Python 3.12, [uv](https://docs.astral.sh/uv/)):

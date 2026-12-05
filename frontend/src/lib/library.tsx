@@ -4,15 +4,15 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { listDocuments } from "./client";
-import type { DocumentInfo } from "./types";
+import { getConfig, listDocuments, LOCAL_CONFIG } from "./client";
+import type { AppConfig, DocumentInfo } from "./types";
 
 export type LibraryState =
   | { status: "loading" }
   | { status: "ready"; documents: DocumentInfo[] }
   | { status: "failed"; message: string };
 
-type Library = { state: LibraryState; reload: () => Promise<void> };
+type Library = { state: LibraryState; config: AppConfig; reload: () => Promise<void> };
 
 const LibraryContext = createContext<Library | null>(null);
 
@@ -27,6 +27,8 @@ async function load(signal?: AbortSignal): Promise<LibraryState> {
 export function LibraryProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<LibraryState>({ status: "loading" });
 
+  const [config, setConfig] = useState<AppConfig>(LOCAL_CONFIG);
+
   const reload = useCallback(async () => setState(await load()), []);
 
   useEffect(() => {
@@ -34,10 +36,15 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     load(controller.signal).then((next) => {
       if (!controller.signal.aborted) setState(next);
     });
+    getConfig(controller.signal).then(
+      (next) => !controller.signal.aborted && setConfig(next),
+      // The defaults stand; the server enforces its own limits either way.
+      () => {},
+    );
     return () => controller.abort();
   }, []);
 
-  const value = useMemo(() => ({ state, reload }), [state, reload]);
+  const value = useMemo(() => ({ state, config, reload }), [state, config, reload]);
   return <LibraryContext value={value}>{children}</LibraryContext>;
 }
 

@@ -48,7 +48,7 @@ function pagesCited(citations: Citation[]): string[] {
   );
 }
 
-export function receipt(answer: Answer, seconds: number): string {
+export function receipt(answer: Answer, seconds: number, saved = false): string {
   const total = answer.statements.length;
   const verified = answer.statements.filter((s) => s.supported).length;
   const rejected = answer.rejected_citations;
@@ -57,7 +57,9 @@ export function receipt(answer: Answer, seconds: number): string {
     `${verified} verified`,
     `${plural(rejected, "citation")} rejected`,
     ...pagesCited(answer.statements.flatMap((s) => s.citations)),
-    `answered in ${seconds.toFixed(1)} s`,
+    saved
+      ? `saved answer, first written in ${seconds.toFixed(1)} s`
+      : `answered in ${seconds.toFixed(1)} s`,
   ].join(" · ");
 }
 

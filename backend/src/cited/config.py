@@ -30,6 +30,22 @@ class Settings(BaseSettings):
     # in-sample value and should be re-tuned when the library or reranker changes.
     refusal_threshold: float = -1.0
 
+    # A public demo. Off by default, so a local install has no limits and no accounts.
+    # See docs in `cited/demo/`.
+    demo_mode: bool = False
+    # Believe X-Forwarded-For. Only when a proxy we run is the sole way in.
+    trust_proxy: bool = False
+    demo_max_documents: int = 3
+    demo_max_pages: int = 30
+    demo_max_upload_mb: int = 10
+    demo_upload_ttl_hours: int = 24
+    demo_asks_per_minute: int = 10
+    demo_asks_per_day: int = 60
+    demo_uploads_per_hour: int = 5
+    # Totals over all visitors. Keep the answer cap below the providers' free quotas.
+    demo_uploads_per_day: int = 100
+    demo_answers_per_day: int = 300
+
 
 @lru_cache
 def get_settings() -> Settings:

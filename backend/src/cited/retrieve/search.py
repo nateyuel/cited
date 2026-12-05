@@ -66,6 +66,8 @@ def search(
         return _hits(session, fused[:top_k])
 
     candidates = _hits(session, fused[:rerank_depth])
+    if not candidates:
+        return []
     scores = reranker.score(query, [h.text for h in candidates])
     ranked = sorted(zip(candidates, scores, strict=True), key=lambda pair: pair[1], reverse=True)
     return [replace(hit, score=score) for hit, score in ranked[:top_k]]

@@ -74,6 +74,7 @@ export async function mockApi(page: Page, { documents = [HANDBOOK] } = {}) {
     const request = route.request();
     const { pathname } = new URL(request.url());
 
+    if (pathname === "/config") return json(route, { demo: false, max_upload_mb: 25 });
     if (pathname === "/documents" && request.method() === "GET") return json(route, library);
     if (pathname === "/documents" && request.method() === "POST") {
       library = [HANDBOOK];

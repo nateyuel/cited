@@ -1,11 +1,19 @@
 // Browser-side calls to the Cited API.
 
-import type { DocumentInfo } from "./types";
+import type { AppConfig, DocumentInfo } from "./types";
+import { visitorHeaders } from "./visitor";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** The HTTP status, when the server answered at all. */
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 const UNREACHABLE = "Cannot reach the Cited server. Check that it is running, then try again.";
 
@@ -23,17 +31,29 @@ export function errorMessage(status: number, body: string): string {
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, init);
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { ...visitorHeaders(), ...(init?.headers as Record<string, string> | undefined) },
+    });
   } catch (error) {
     if (init?.signal?.aborted) throw error;
     throw new ApiError(UNREACHABLE);
   }
-  if (!response.ok) throw new ApiError(errorMessage(response.status, await response.text()));
+  if (!response.ok) {
+    throw new ApiError(errorMessage(response.status, await response.text()), response.status);
+  }
   return response;
 }
 
 export async function listDocuments(signal?: AbortSignal): Promise<DocumentInfo[]> {
   return (await request("/documents", { signal })).json();
+}
+
+/** What holds when the server cannot be asked how it is set up. */
+export const LOCAL_CONFIG: AppConfig = { demo: false, max_upload_mb: 25 };
+
+export async function getConfig(signal?: AbortSignal): Promise<AppConfig> {
+  return (await request("/config", { signal })).json();
 }
 
 export async function deleteDocument(id: number): Promise<void> {
@@ -52,6 +72,7 @@ export function uploadDocument(file: File, onSent: () => void): Promise<Document
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API_URL}/documents`);
+    for (const [name, value] of Object.entries(visitorHeaders())) xhr.setRequestHeader(name, value);
     xhr.upload.onload = onSent;
     xhr.onload = () => {
       if (xhr.status === 201) resolve(JSON.parse(xhr.responseText) as DocumentInfo);

@@ -19,6 +19,8 @@ export type AskState =
       sources: Source[];
       answer: Answer;
       seconds: number;
+      /** A recorded answer to a suggested question; `seconds` is how long it first took. */
+      saved?: boolean;
     }
   | { status: "refused"; question: string; refusal: Refusal; seconds: number }
   | { status: "failed"; question: string; error: AskError };
@@ -54,6 +56,7 @@ export function useAsk(onSettled?: (state: Settled) => void) {
     let sources: Source[] = [];
     let raw = "";
     let finished = false;
+    let original: number | undefined;
 
     show({ status: "retrieving", question });
     try {
@@ -65,7 +68,9 @@ export function useAsk(onSettled?: (state: Settled) => void) {
       });
       if (!response.body) throw new ApiError(CONNECTION_LOST.message);
       for await (const event of readEvents(response.body)) {
-        if (event.event === "sources") {
+        if (event.event === "saved") {
+          original = event.data.seconds;
+        } else if (event.event === "sources") {
           sources = event.data;
           show({ status: "writing", question, sources, draft: "" });
         } else if (event.event === "token") {
@@ -73,7 +78,14 @@ export function useAsk(onSettled?: (state: Settled) => void) {
           show({ status: "writing", question, sources, draft: draftText(raw) });
         } else if (event.event === "answer") {
           finished = true;
-          show({ status: "answered", question, sources, answer: event.data, seconds: seconds() });
+          show({
+            status: "answered",
+            question,
+            sources,
+            answer: event.data,
+            seconds: original ?? seconds(),
+            saved: original !== undefined,
+          });
         } else if (event.event === "refusal") {
           finished = true;
           show({ status: "refused", question, refusal: event.data, seconds: seconds() });
@@ -87,7 +99,10 @@ export function useAsk(onSettled?: (state: Settled) => void) {
       if (controller.signal.aborted) return;
       const failure =
         error instanceof ApiError
-          ? { code: "request_failed", message: error.message }
+          ? {
+              code: error.status === 429 ? "limit_reached" : "request_failed",
+              message: error.message,
+            }
           : CONNECTION_LOST;
       show({ status: "failed", question, error: failure });
     }

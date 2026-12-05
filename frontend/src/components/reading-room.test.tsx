@@ -78,6 +78,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.spyOn(client, "listDocuments").mockResolvedValue([DOCUMENT]);
+  vi.spyOn(client, "getConfig").mockResolvedValue(client.LOCAL_CONFIG);
   streams = [];
   vi.stubGlobal("fetch", vi.fn(async () => new Response(streamOf(...streams.shift()!))));
 });
@@ -224,6 +225,44 @@ describe("ReadingRoom", () => {
 
     expect(await navigator.clipboard.readText()).toContain("No level is set (nist-ai-rmf-1.0, p.12).");
     expect(screen.getByText("Copied")).toBeInTheDocument();
+  });
+
+  it("says when an answer was saved earlier, with the time it first took", async () => {
+    streams.push([sse("saved", { seconds: 4.2 }), ...answered(ANSWER)]);
+    show();
+    await ask();
+
+    expect(await screen.findByText(/saved answer, first written in 4\.2 s/)).toBeInTheDocument();
+  });
+
+  it("explains a refused question when a demo limit is reached", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ detail: "too many questions in a minute" }, { status: 429 }),
+      ),
+    );
+    show();
+    await ask();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The demo has reached a limit.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Too many questions in a minute");
+  });
+
+  it("sends the same visitor id with every request", async () => {
+    const fetched = vi.fn(async () => new Response(streamOf(...answered(ANSWER))));
+    vi.stubGlobal("fetch", fetched);
+    show();
+    await ask("One");
+    await screen.findByText("No level is set.");
+    await ask("Two");
+
+    const ids = (fetched.mock.calls as unknown as [string, RequestInit][]).map(
+      ([, init]) => (init.headers as Record<string, string>)["X-Visitor-Id"],
+    );
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(ids[1]).toBe(ids[0]);
   });
 
   it("keeps earlier questions, and brings them back after a reload", async () => {

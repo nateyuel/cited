@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { formatDate, plural } from "@/lib/format";
+import { formatDate, formatDateTime, plural } from "@/lib/format";
 import type { DocumentInfo } from "@/lib/types";
 
 import { Thumbnail } from "./thumbnail";
@@ -30,16 +30,24 @@ export function DocumentCard({
         </p>
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <span className="font-mono text-xs text-muted">
-            Added {formatDate(document.created_at)}
+            {document.expires_at
+              ? `Removed ${formatDateTime(document.expires_at)}`
+              : `Added ${formatDate(document.created_at)}`}
           </span>
-          <button
-            type="button"
-            onClick={() => onDelete(document)}
-            aria-label={`Delete ${document.filename}`}
-            className="min-h-11 px-1 text-sm text-muted underline underline-offset-3 hover:text-warn"
-          >
-            Delete
-          </button>
+          {document.protected ? (
+            <span className="flex min-h-11 items-center px-1 font-mono text-xs text-muted">
+              Demo library
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onDelete(document)}
+              aria-label={`Delete ${document.filename}`}
+              className="min-h-11 px-1 text-sm text-muted underline underline-offset-3 hover:text-warn"
+            >
+              Delete
+            </button>
+          )}
         </div>
       </div>
     </li>

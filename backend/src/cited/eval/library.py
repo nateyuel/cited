@@ -41,11 +41,17 @@ def ingest_library(
     """Store each library PDF that is not already in the database."""
     lines: list[str] = []
     for doc in documents:
-        exists = session.scalar(select(Document.id).where(Document.filename == doc.file))
-        if exists is not None:
+        # A visitor's upload that happens to share the name is not the library's copy.
+        existing = session.scalars(
+            select(Document).where(Document.filename == doc.file, Document.owner_id.is_(None))
+        ).first()
+        if existing is not None:
+            existing.protected = True
+            session.commit()
             lines.append(f"{doc.file}: already ingested")
             continue
-        document = ingest_pdf(session, embedder, doc.file, (library / doc.file).read_bytes())
+        data = (library / doc.file).read_bytes()
+        document = ingest_pdf(session, embedder, doc.file, data, protected=True)
         lines.append(f"{doc.file}: {document.page_count} pages, {len(document.chunks)} chunks")
     return lines
 
@@ -54,7 +60,9 @@ def library_document_ids(session: Session, documents: list[LibraryDocument]) -> 
     """Database ids of the library documents; raises if one has not been ingested."""
     files = [doc.file for doc in documents]
     rows = session.execute(
-        select(Document.filename, Document.id).where(Document.filename.in_(files))
+        select(Document.filename, Document.id).where(
+            Document.filename.in_(files), Document.owner_id.is_(None)
+        )
     ).all()
     found = {filename for filename, _ in rows}
     missing = [f for f in files if f not in found]

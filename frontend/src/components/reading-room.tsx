@@ -183,6 +183,7 @@ export function ReadingRoom() {
               answer={view.answer}
               byStatement={numbered.byStatement}
               seconds={view.seconds}
+              saved={view.saved}
               sources={view.sources}
               active={active}
               hoverKey={hover?.key}

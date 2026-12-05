@@ -2,6 +2,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { pdfUrl } from "./client";
+import { visitorHeaders } from "./visitor";
 
 // The legacy build supports browsers without the newest JavaScript features.
 
@@ -16,6 +17,11 @@ export const PDF_ASSETS = {
   standardFontDataUrl: "/pdfjs/standard_fonts/",
   wasmUrl: "/pdfjs/wasm/",
 };
+
+/** What PDF.js needs to fetch one of the library's files as this visitor. */
+export function documentSource(documentId: number) {
+  return { url: pdfUrl(documentId), httpHeaders: visitorHeaders(), ...PDF_ASSETS };
+}
 
 export function loadPdfJs(): Promise<PdfJs> {
   library ??= (import("pdfjs-dist/legacy/build/pdf.mjs") as Promise<PdfJs>).then((pdfjs) => {
@@ -34,9 +40,7 @@ const documents = new Map<number, Promise<PDFDocumentProxy>>();
 export function openDocument(documentId: number): Promise<PDFDocumentProxy> {
   let document = documents.get(documentId);
   if (!document) {
-    document = loadPdfJs().then(
-      (pdfjs) => pdfjs.getDocument({ url: pdfUrl(documentId), ...PDF_ASSETS }).promise,
-    );
+    document = loadPdfJs().then((pdfjs) => pdfjs.getDocument(documentSource(documentId)).promise);
     documents.set(documentId, document);
     // A failure must not be remembered, so the next attempt tries again.
     document.catch(() => documents.delete(documentId));

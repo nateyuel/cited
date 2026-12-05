@@ -36,6 +36,24 @@ test("upload a document, ask, and see the quote marked on its page", async ({ pa
   await expectMarkAt(page, 2, 178.2, 114);
 });
 
+test("every request, the PDF's included, says which visitor it is from", async ({ page }) => {
+  await mockApi(page);
+  const seen = new Map<string, string | undefined>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.port === "8000" && request.method() !== "OPTIONS") {
+      seen.set(url.pathname, request.headers()["x-visitor-id"]);
+    }
+  });
+  await page.goto("/");
+  await ask(page, "How do visitors get in?");
+  await expect(page.locator("figure canvas")).toBeVisible();
+
+  const ids = ["/documents", "/ask", "/documents/1/pdf"].map((path) => seen.get(path));
+  expect(ids[0]).toMatch(/^[0-9a-f]{32}$/);
+  expect(new Set(ids).size).toBe(1);
+});
+
 test("the keyboard reaches the question, the sentences and the page", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");

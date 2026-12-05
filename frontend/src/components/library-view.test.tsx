@@ -19,6 +19,10 @@ const DOCUMENT: DocumentInfo = {
   created_at: "2026-12-05T10:00:00Z",
 };
 
+beforeEach(() => {
+  vi.spyOn(client, "getConfig").mockResolvedValue(client.LOCAL_CONFIG);
+});
+
 function show() {
   render(
     <LibraryProvider>
@@ -104,7 +108,7 @@ describe("LibraryView", () => {
     const upload = vi.spyOn(client, "uploadDocument");
     show();
     const big = pdf("big.pdf");
-    Object.defineProperty(big, "size", { value: client.MAX_UPLOAD_BYTES + 1 });
+    Object.defineProperty(big, "size", { value: client.LOCAL_CONFIG.max_upload_mb * 1024 * 1024 + 1 });
 
     await userEvent.upload(fileInput(), big);
 
@@ -126,5 +130,46 @@ describe("LibraryView", () => {
 
     await waitFor(() => expect(remove).toHaveBeenCalledWith(7));
     expect(await screen.findByText(/The shelf is empty/)).toBeInTheDocument();
+  });
+});
+
+describe("the public demo", () => {
+  const demo = {
+    demo: true,
+    max_upload_mb: 10,
+    max_pages: 30,
+    max_documents: 3,
+    upload_ttl_hours: 24,
+  };
+
+  it("states its limits, protects the library and dates what it will remove", async () => {
+    vi.spyOn(client, "getConfig").mockResolvedValue(demo);
+    vi.spyOn(client, "listDocuments").mockResolvedValue([
+      { ...DOCUMENT, id: 1, filename: "library.pdf", protected: true },
+      { ...DOCUMENT, id: 2, filename: "mine.pdf", expires_at: "2026-12-06T10:00:00Z" },
+    ]);
+    show();
+
+    expect(await screen.findByText(/Up to 10 MB and 30 pages each/)).toBeInTheDocument();
+    expect(screen.getByText(/You can keep 3 documents/)).toBeInTheDocument();
+    expect(await screen.findByText("Demo library")).toBeInTheDocument();
+    expect(screen.getByText(/^Removed 6 Dec/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Delete / })).toHaveLength(1);
+  });
+
+  it("turns a file away before sending it when it is over the demo size", async () => {
+    vi.spyOn(client, "getConfig").mockResolvedValue(demo);
+    vi.spyOn(client, "listDocuments").mockResolvedValue([]);
+    const upload = vi.spyOn(client, "uploadDocument");
+    show();
+    await screen.findByText(/This is a public demo/);
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], "big.pdf", {
+      type: "application/pdf",
+    });
+
+    await userEvent.upload(fileInput(), big);
+
+    expect(screen.getByText("PDF is larger than 10 MB.")).toBeInTheDocument();
+    expect(upload).not.toHaveBeenCalled();
   });
 });

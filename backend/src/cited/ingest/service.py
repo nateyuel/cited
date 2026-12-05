@@ -15,13 +15,29 @@ class NoTextError(ValueError):
     """The PDF has no extractable text, for example a scan."""
 
 
-def ingest_pdf(session: Session, embedder: Embedder, filename: str, data: bytes) -> Document:
+class TooManyPagesError(ValueError):
+    """The PDF is longer than the caller accepts."""
+
+
+def ingest_pdf(
+    session: Session,
+    embedder: Embedder,
+    filename: str,
+    data: bytes,
+    *,
+    owner_id: str | None = None,
+    protected: bool = False,
+    max_pages: int | None = None,
+) -> Document:
     """Parse, chunk, embed and store a PDF.
 
     Raises `InvalidPdfError` for bytes that are not a PDF and `NoTextError` for a
     PDF without text.
     """
     page_count, blocks = parse_pdf(data)
+    # Refused before embedding, which is the expensive part.
+    if max_pages is not None and page_count > max_pages:
+        raise TooManyPagesError(f"PDF has {page_count} pages; the limit is {max_pages}")
     chunks = chunk_blocks(blocks, get_settings().chunk_max_words)
     if not chunks:
         raise NoTextError("no extractable text (scanned PDFs are not supported yet)")
@@ -31,6 +47,8 @@ def ingest_pdf(session: Session, embedder: Embedder, filename: str, data: bytes)
         filename=(filename or "document.pdf")[:MAX_FILENAME_LENGTH],
         page_count=page_count,
         pdf=data,
+        owner_id=owner_id,
+        protected=protected,
         chunks=[
             Chunk(position=i, page=c.page, text=c.text, bboxes=c.bboxes, embedding=v)
             for i, (c, v) in enumerate(zip(chunks, vectors, strict=True))

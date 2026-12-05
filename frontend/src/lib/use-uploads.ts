@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import { MAX_UPLOAD_BYTES, uploadDocument } from "./client";
+import { uploadDocument } from "./client";
 
 export type Upload = {
   key: number;
@@ -11,13 +11,13 @@ export type Upload = {
   error?: string;
 };
 
-function rejection(file: File): string | undefined {
+function rejection(file: File, maxMb: number): string | undefined {
   if (!file.name.toLowerCase().endsWith(".pdf")) return "Only PDF files can be added.";
-  if (file.size > MAX_UPLOAD_BYTES) return "PDF is larger than 25 MB.";
+  if (file.size > maxMb * 1024 * 1024) return `PDF is larger than ${maxMb} MB.`;
 }
 
 /** Upload files one after another, so the server indexes one document at a time. */
-export function useUploads(onAdded: () => Promise<void>) {
+export function useUploads(onAdded: () => Promise<void>, maxMb: number) {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const queue = useRef(Promise.resolve());
   const nextKey = useRef(0);
@@ -34,7 +34,7 @@ export function useUploads(onAdded: () => Promise<void>) {
     (files: Iterable<File>) => {
       for (const file of files) {
         const key = nextKey.current++;
-        const error = rejection(file);
+        const error = rejection(file, maxMb);
         setUploads((all) => [
           ...all,
           { key, name: file.name, stage: error ? "failed" : "waiting", error },
@@ -55,7 +55,7 @@ export function useUploads(onAdded: () => Promise<void>) {
         });
       }
     },
-    [dismiss, onAdded, update],
+    [dismiss, maxMb, onAdded, update],
   );
 
   return { uploads, add, dismiss };

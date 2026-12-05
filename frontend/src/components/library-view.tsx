@@ -11,8 +11,8 @@ import { DocumentCard } from "./document-card";
 import { DropZone } from "./drop-zone";
 
 export function LibraryView() {
-  const { state, reload } = useLibrary();
-  const { uploads, add, dismiss } = useUploads(reload);
+  const { state, config, reload } = useLibrary();
+  const { uploads, add, dismiss } = useUploads(reload, config.max_upload_mb);
   const [deleting, setDeleting] = useState<DocumentInfo>();
 
   return (
@@ -22,7 +22,7 @@ export function LibraryView() {
         The documents answers can cite
       </h1>
       <div className="mt-8">
-        <DropZone uploads={uploads} onFiles={add} onDismiss={dismiss} />
+        <DropZone config={config} uploads={uploads} onFiles={add} onDismiss={dismiss} />
       </div>
 
       {state.status === "loading" && (
