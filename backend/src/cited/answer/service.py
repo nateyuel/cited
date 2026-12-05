@@ -5,6 +5,7 @@ last two; or `error`. Every stream ends with `done`.
 """
 
 import json
+import logging
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -16,12 +17,15 @@ from cited.retrieve.search import Hit
 
 PdfLoader = Callable[[set[int]], dict[int, bytes]]
 
+logger = logging.getLogger(__name__)
+
 _ERROR_MESSAGES = {
     "rate_limited": "The language model's usage limit has been reached. Try again later.",
     "unauthorized": "The language model rejected its API key.",
     "unavailable": "The language model is not available right now.",
     "incomplete": "The language model stopped before finishing its answer.",
     "not_configured": "No language model is configured. Add an API key to backend/.env.",
+    "internal": "Something went wrong while answering. Please try again.",
 }
 
 
@@ -33,6 +37,24 @@ def stream_answer(
     question: str,
     hits: list[Hit],
     *,
+    llm: LLM,
+    refusal_threshold: float,
+    load_pdfs: PdfLoader,
+) -> Iterator[str]:
+    """Stream the events for one question. The stream always ends with `done`."""
+    try:
+        yield from _stream(question, hits, llm, refusal_threshold, load_pdfs)
+    except Exception:
+        # The response has already started, so an unexpected failure cannot become an
+        # HTTP 500. Report it in the stream instead of cutting the connection.
+        logger.exception("answering failed")
+        yield sse("error", {"code": "internal", "message": _ERROR_MESSAGES["internal"]})
+        yield sse("done", {})
+
+
+def _stream(
+    question: str,
+    hits: list[Hit],
     llm: LLM,
     refusal_threshold: float,
     load_pdfs: PdfLoader,

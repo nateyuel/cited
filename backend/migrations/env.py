@@ -8,7 +8,8 @@ from cited.config import get_settings
 from cited.db import get_engine
 
 if context.config.config_file_name is not None:
-    fileConfig(context.config.config_file_name)
+    # Keep loggers created before migrations run (the tests migrate in-process).
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 
 def run_migrations_offline() -> None:

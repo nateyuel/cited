@@ -1,9 +1,12 @@
 import json
+import logging
 from collections.abc import Iterator
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
+from cited.answer import router
 from cited.answer.llm import LLMError, Message
 from cited.answer.prompt import NOT_IN_DOCUMENTS
 from cited.answer.router import get_llm
@@ -18,7 +21,7 @@ ANSWER = 'Risk combines probability and impact. [c1: "composite measure of an ev
 
 
 class ScriptedLLM:
-    def __init__(self, tokens: list[str], error: LLMError | None = None) -> None:
+    def __init__(self, tokens: list[str], error: Exception | None = None) -> None:
         self.tokens, self.error = tokens, error
         self.messages: list[Message] | None = None
 
@@ -165,3 +168,34 @@ def test_a_missing_provider_tells_the_user_how_to_fix_it(client: TestClient) -> 
 
     assert events[1][1]["code"] == "not_configured"
     assert ".env" in events[1][1]["message"]
+
+
+def test_an_unexpected_failure_mid_stream_still_ends_the_stream(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    setup(client, ScriptedLLM(["Risk "], RuntimeError("bug in a provider client")))
+    upload(client)
+
+    with caplog.at_level(logging.ERROR, logger="cited.answer.service"):
+        events = ask(client)
+
+    assert names(events) == ["sources", "token", "error", "done"]
+    assert events[2][1]["code"] == "internal"
+    assert "bug in a provider client" not in events[2][1]["message"]
+    assert "answering failed" in caplog.text
+
+
+def test_a_failure_while_locating_highlights_is_reported_in_the_stream(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(document_ids: set[int]) -> dict[int, bytes]:
+        raise ConnectionError("database went away")
+
+    monkeypatch.setattr(router, "load_pdfs", broken)
+    setup(client, ScriptedLLM([ANSWER]))
+    upload(client)
+
+    events = ask(client)
+
+    assert names(events)[-2:] == ["error", "done"]
+    assert "answer" not in names(events)
