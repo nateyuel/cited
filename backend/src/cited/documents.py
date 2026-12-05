@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -74,6 +75,25 @@ def list_chunks(document_id: int, session: SessionDep) -> list[ChunkOut]:
         ChunkOut(id=c.id, position=c.position, page=c.page, text=c.text, bboxes=c.bboxes)
         for c in chunks
     ]
+
+
+@router.get("/{document_id}/pdf", response_class=Response)
+def get_pdf(document_id: int, session: SessionDep) -> Response:
+    """The original file, for the page viewer."""
+    document = session.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "document not found")
+    return Response(
+        document.pdf,
+        media_type="application/pdf",
+        headers={
+            # The filename comes from an upload, so it is percent-encoded.
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(document.filename, safe='')}",
+            # A document's bytes never change, but it can be deleted.
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

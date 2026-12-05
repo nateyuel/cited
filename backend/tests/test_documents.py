@@ -61,3 +61,21 @@ def test_delete_removes_the_document_and_its_chunks(client: TestClient) -> None:
     assert client.get("/documents").json() == []
     assert client.get(f"/documents/{document['id']}/chunks").status_code == 404
     assert client.delete(f"/documents/{document['id']}").status_code == 404
+
+
+def test_the_original_pdf_can_be_downloaded(client: TestClient) -> None:
+    data = make_pdf([["Page text."]])
+    document = upload(client, data, 'a "quoted" r\u00e9sum\u00e9.pdf')
+
+    response = client.get(f"/documents/{document['id']}/pdf")
+
+    assert response.status_code == 200
+    assert response.content == data
+    assert response.headers["content-type"] == "application/pdf"
+    disposition = response.headers["content-disposition"]
+    assert disposition.startswith("inline; filename*=UTF-8''a%20")
+    assert '"' not in disposition
+
+
+def test_the_pdf_of_a_missing_document_is_not_found(client: TestClient) -> None:
+    assert client.get("/documents/999999/pdf").status_code == 404

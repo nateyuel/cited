@@ -12,11 +12,11 @@ Requirements: Docker with Compose.
 docker compose up --build
 ```
 
-- App: http://localhost:3000
+- App: http://localhost:3000 (add and browse documents under Library)
 - API health: http://localhost:8000/health
 - API docs: http://localhost:8000/docs
 
-Upload a PDF to try ingestion:
+Upload a PDF in the app, or from the command line:
 
 ```bash
 curl -F file=@paper.pdf http://localhost:8000/documents
@@ -62,12 +62,13 @@ uv run uvicorn cited.app:app --reload
 uv run pytest
 ```
 
-Frontend (Node 24):
+Frontend (Node 24). It calls the API from the browser at `NEXT_PUBLIC_API_URL`, `http://localhost:8000` by default:
 
 ```bash
 cd frontend
 npm install
 npm run dev
+npm test
 ```
 
 ## Retrieval eval

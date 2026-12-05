@@ -1,6 +1,87 @@
 @import "tailwindcss";
 
+/* Paper and ink. The highlighter is the one accent, and it only ever means "evidence". */
+:root {
+  --paper: #f6f3ec;
+  --panel: #efebe2;
+  --card: #fbf9f4;
+  --ink: #1c1b18;
+  --muted: #6b675e;
+  --draft: #736f66;
+  --rule: #dcd6c8;
+  --highlight: #f2d64b;
+  --warn: #b4400f;
+  color-scheme: light;
+}
+
+:root[data-theme="night"] {
+  --paper: #161512;
+  --panel: #1d1b17;
+  --card: #211f1a;
+  --ink: #ece7dc;
+  --muted: #a39e92;
+  --draft: #8f8a7f;
+  --rule: #34312b;
+  --highlight: #e2b33e;
+  --warn: #f08a5d;
+  color-scheme: dark;
+}
+
 @theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-draft: var(--draft);
+  --color-rule: var(--rule);
+  --color-highlight: var(--highlight);
+  --color-warn: var(--warn);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-newsreader);
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--warn);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Small mono capitals that label a region, like a running head. */
+@utility eyebrow {
+  font-family: var(--font-geist-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A highlighter stroke under part of a word or line. */
+@utility marked {
+  background: linear-gradient(
+    transparent 58%,
+    var(--highlight) 58%,
+    var(--highlight) 90%,
+    transparent 90%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
