@@ -2,7 +2,7 @@
 
 Ask your documents questions and get answers where every sentence cites the exact page it came from, with the passage highlighted. When the documents don't support an answer, Cited says so instead of guessing.
 
-> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, a streaming answer API with checked citations (tried by hand with Groq and Gemini), and a web app that shows each cited quote highlighted on its page. Planned: an answer-quality evaluation across models, an evaluation dashboard and a hosted demo.
+> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, a streaming answer API with checked citations (measured with Groq and Gemini), a web app that shows each cited quote highlighted on its page, and an evaluation page covering retrieval and answers. Planned: a hosted demo.
 
 ## Run locally
 
@@ -122,7 +122,33 @@ What the experiments showed (with 36 questions, one question is about 0.03, so g
 
 These settings were chosen on the same questions the results are reported on, so treat the numbers as optimistic for new documents.
 
-Recorded runs are in `eval/runs/`.
+Recorded runs are in `eval/runs/`, and the chunk-size runs in `eval/experiments/chunk-size/`.
+
+## Answer eval
+
+```bash
+cd backend
+uv run cited eval answers   # asks each model every question; uses API quota and can be resumed
+uv run cited eval report    # rebuilds the data behind the /eval page
+```
+
+Both models get the same passages for the same 45 questions. The run records every raw reply, and scoring is computed from that record. One run, `eval/answers/20261205T191949Z.json`:
+
+| | `openai/gpt-oss-120b` (Groq) | `gemini-3.5-flash-lite` (Gemini) |
+|---|---|---|
+| Answerable questions answered | 35 of 36 | 33 of 36 |
+| Answers quoting an expected page | 28 of 35 | 30 of 33 |
+| Sentences with a verified quote | 40 of 47 | 48 of 53 |
+| Citations rejected by the server | 3 of 45 | 5 of 57 |
+| Unanswerable questions refused | 9 of 9 | 9 of 9 |
+| Median model time | 1.7 s | 1.8 s |
+
+- **Refusal needs both layers.** All 9 unanswerable questions were refused by both models: 6 before any model was asked, because no passage scored high enough, and 3 by the model reading the passages.
+- **Rejected citations were real misses.** Reading them, the quotes were under four words, joined with "...", missing words from the middle, attributed to the wrong passage, ran past the end of a chunk, or put two quotes in one marker.
+- **Format is part of the score.** `gpt-oss-120b` sometimes quotes inside the sentence and adds a bare `[c1]`. That is not the requested form, so those sentences show as unverified.
+- **Not measured:** whether each sentence is correct. A verified quote shows the words are on the cited page, not that the sentence follows from them. With this few questions, and one run per model, small differences between the two are noise.
+
+The app's `/eval` page shows these results, the retrieval tables and every question with its retrieved passages. It is built from `frontend/src/data/eval-report.json`, and a test fails if that file and the saved runs disagree.
 
 ## Stack
 

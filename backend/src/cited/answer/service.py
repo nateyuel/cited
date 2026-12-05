@@ -33,6 +33,15 @@ def sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
+def is_low_relevance(hits: list[Hit], refusal_threshold: float) -> bool:
+    """The cheapest refusal: even the best passage looks unrelated to the question."""
+    return not hits or hits[0].score < refusal_threshold
+
+
+def is_model_refusal(raw: str) -> bool:
+    return raw.strip().startswith(NOT_IN_DOCUMENTS)
+
+
 def stream_answer(
     question: str,
     hits: list[Hit],
@@ -61,8 +70,7 @@ def _stream(
 ) -> Iterator[str]:
     passages = [Passage.from_hit(i, hit) for i, hit in enumerate(hits, start=1)]
 
-    # The cheapest refusal: if even the best passage looks unrelated, do not ask the model.
-    if not hits or hits[0].score < refusal_threshold:
+    if is_low_relevance(hits, refusal_threshold):
         yield sse("refusal", _refusal("low_relevance", passages))
         yield sse("done", {})
         return
@@ -78,7 +86,7 @@ def _stream(
         yield sse("done", {})
         return
 
-    if raw.strip().startswith(NOT_IN_DOCUMENTS):
+    if is_model_refusal(raw):
         yield sse("refusal", _refusal("not_in_documents", passages))
     else:
         yield sse("answer", _answer(verify_answer(raw, passages), load_pdfs))

@@ -121,5 +121,9 @@ test.describe("on a phone", () => {
     await page.goto("/library");
     await expect(page.getByRole("button", { name: /Delete/ })).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
+
+    await page.goto("/eval");
+    await page.locator("summary").first().click();
+    expect(await overflow()).toBeLessThanOrEqual(0);
   });
 });

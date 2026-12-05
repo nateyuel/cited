@@ -33,6 +33,13 @@ for (const theme of ["day", "night"]) {
       expect(await violations(page)).toEqual([]);
     });
 
+    test("the evaluation page with a question open", async ({ page }) => {
+      await page.goto("/eval");
+      await page.locator("summary").first().click();
+      await expect(page.getByRole("heading", { name: "Passages retrieved" }).first()).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+
     test("a refusal", async ({ page }) => {
       await page.goto("/");
       await ask(page, "Where do I get a parking permit?");
