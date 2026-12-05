@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +56,26 @@ const ANSWER: Answer = {
 
 let streams: string[][];
 
+/** jsdom has no layout, so a test says which side of the breakpoint it is on. */
+function onNarrowScreen() {
+  const screenSize = { narrow: true, listeners: new Set<() => void>() };
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return screenSize.narrow;
+    },
+    media: query,
+    addEventListener: (_: string, listener: () => void) => screenSize.listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => screenSize.listeners.delete(listener),
+  }));
+  return (narrow: boolean) =>
+    act(() => {
+      screenSize.narrow = narrow;
+      screenSize.listeners.forEach((listener) => listener());
+    });
+}
+
 beforeEach(() => {
+  localStorage.clear();
   sessionStorage.clear();
   vi.spyOn(client, "listDocuments").mockResolvedValue([DOCUMENT]);
   streams = [];
@@ -112,7 +131,7 @@ describe("ReadingRoom", () => {
     show();
     await ask();
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Citation 2:/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^\[2\] p/ }));
     expect(screen.getByTestId("page")).toHaveTextContent("page 14 marks 2:active");
 
     await userEvent.click(screen.getByRole("button", { name: "Next citation" }));
@@ -132,7 +151,7 @@ describe("ReadingRoom", () => {
     await ask();
 
     expect(await screen.findByText("No level")).toBeInTheDocument();
-    expect(screen.getByText("Reading 1 passages")).toBeInTheDocument();
+    expect(screen.getByText("Reading 1 passage")).toBeInTheDocument();
     expect(screen.queryByText(/\[c1/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
@@ -249,5 +268,137 @@ describe("ReadingRoom", () => {
     await screen.findAllByRole("button", { name: "Saved question" });
     // Once in the side rail and once in the collapsed list for narrow screens.
     expect(screen.getAllByRole("button", { name: "Saved question" })).toHaveLength(2);
+  });
+
+  describe("keyboard", () => {
+    const TWO_QUOTES: Answer = {
+      statements: [
+        {
+          text: "No level is set.",
+          supported: true,
+          citations: [cite(11, 12, "does not prescribe"), cite(12, 14, "likely to change")],
+        },
+        { text: "Invented.", supported: false, citations: [] },
+        { text: "Context matters.", supported: true, citations: [cite(13, 20, "depend on context")] },
+      ],
+      rejected_citations: 0,
+    };
+    const note = (n: number) => screen.getByRole("button", { name: new RegExp(`^\\[${n}\\] p`) });
+
+    async function answeredAndUnfocused() {
+      streams.push(answered(TWO_QUOTES));
+      const user = userEvent.setup();
+      show();
+      await ask();
+      await screen.findByText("Context matters.");
+      (document.activeElement as HTMLElement).blur();
+      return user;
+    }
+
+    it("moves between cited sentences with j and k, skipping the rest", async () => {
+      const user = await answeredAndUnfocused();
+
+      await user.keyboard("j");
+      expect(note(1)).toHaveFocus();
+      await user.keyboard("j");
+      expect(note(3)).toHaveFocus();
+      expect(screen.getByTestId("page")).toHaveTextContent("page 20 marks 3:active");
+      await user.keyboard("j");
+      expect(note(3)).toHaveFocus();
+      await user.keyboard("k");
+      expect(note(1)).toHaveFocus();
+    });
+
+    it("steps through one sentence's quotes with the bracket keys", async () => {
+      const user = await answeredAndUnfocused();
+
+      await user.keyboard("]");
+      expect(note(2)).toHaveFocus();
+      expect(screen.getByTestId("page")).toHaveTextContent("page 14 marks 2:active");
+      await user.keyboard("]");
+      expect(note(1)).toHaveFocus();
+      // "[[" is how user-event spells a literal "[".
+      await user.keyboard("[[");
+      expect(note(2)).toHaveFocus();
+    });
+
+    it("goes to the ask line with /, and types letters there as letters", async () => {
+      const user = await answeredAndUnfocused();
+      const input = screen.getByRole("textbox", { name: "Ask the library" });
+
+      await user.keyboard("/");
+      expect(input).toHaveFocus();
+      await user.keyboard("jk/");
+      expect(input).toHaveValue("jk/");
+      await user.keyboard("{Escape}");
+      expect(input).not.toHaveFocus();
+    });
+
+    it("does nothing once the reader turns shortcuts off", async () => {
+      const user = await answeredAndUnfocused();
+
+      await user.click(screen.getByRole("button", { name: "Turn shortcuts off" }));
+      (document.activeElement as HTMLElement).blur();
+      await user.keyboard("/");
+
+      expect(screen.getByRole("textbox", { name: "Ask the library" })).not.toHaveFocus();
+      expect(screen.getByRole("button", { name: "Turn keyboard shortcuts on" })).toBeInTheDocument();
+    });
+  });
+
+  describe("on a narrow screen", () => {
+    it("keeps the page away until a citation is picked, then shows it in a sheet", async () => {
+      onNarrowScreen();
+      streams.push(answered(ANSWER));
+      show();
+      await ask();
+      await screen.findByText("No level is set.");
+      expect(screen.queryByTestId("page")).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: /^\[2\] p/ }));
+      const sheet = screen.getByRole("dialog", { name: "Source" });
+      expect(sheet).toHaveTextContent("page 14 of 48");
+      expect(screen.getByTestId("page")).toHaveTextContent("page 14 marks 2:active");
+
+      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("does not bring a sheet back after the screen widens and narrows again", async () => {
+      const resize = onNarrowScreen();
+      streams.push(answered(ANSWER));
+      show();
+      await ask();
+      await userEvent.click(await screen.findByRole("button", { name: /^\[1\] p/ }));
+      expect(screen.getByRole("dialog", { name: "Source" })).toBeInTheDocument();
+
+      resize(false);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByTestId("page")).toBeInTheDocument();
+      resize(true);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("keeps the sheet open when development mode runs effects twice", async () => {
+      onNarrowScreen();
+      streams.push(answered(ANSWER));
+      render(
+        <StrictMode>
+          <LibraryProvider>
+            <SessionProvider>
+              <ReadingRoom />
+            </SessionProvider>
+          </LibraryProvider>
+        </StrictMode>,
+      );
+      await ask();
+
+      await userEvent.click(await screen.findByRole("button", { name: /^\[1\] p/ }));
+      // The close event of the first pass is queued, as in a browser.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(screen.getByRole("dialog", { name: "Source" })).toBeInTheDocument();
+    });
   });
 });

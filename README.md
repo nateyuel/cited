@@ -68,8 +68,13 @@ Frontend (Node 24). It calls the API from the browser at `NEXT_PUBLIC_API_URL`, 
 cd frontend
 npm install
 npm run dev
-npm test
+npm test          # unit and component tests
+npm run e2e       # browser tests, using the installed Google Chrome
 ```
+
+The browser tests build the app and mock the API, so they need no database or model key. They check the main flow (upload, ask, see the quote marked on its page), the keyboard, the phone layout, and run automated WCAG checks by day and by night.
+
+In the reading room, `/` goes to the question and `Esc` leaves it, `j` and `k` move between cited sentences, `[` and `]` step through a sentence's quotes, and `Enter` opens the page. The shortcuts can be turned off under the question box.
 
 ## Retrieval eval
 

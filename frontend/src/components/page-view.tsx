@@ -144,7 +144,10 @@ export function PageView({
               onMouseLeave={() => onHover(null)}
               className={`absolute cursor-pointer rounded-xs mix-blend-multiply outline-1 transition-colors ${
                 FILL[mark.tone]
-              } ${mark.highlight.exact ? "outline" : "outline-dashed !bg-[rgb(242_214_75/0.15)]"}`}
+              } ${mark.highlight.exact ? "outline" : "outline-dashed !bg-[rgb(242_214_75/0.15)]"} ${
+                // The highlighter passes over the words each time a quote is chosen.
+                mark.tone === "active" ? "animate-[swipe_240ms_ease-out]" : ""
+              }`}
               style={boxStyle(rect, mark.highlight)}
             />
           )),

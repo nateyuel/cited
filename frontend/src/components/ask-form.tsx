@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { KeyHints } from "./key-hints";
+
 export function AskForm({
   busy,
   disabled,
@@ -37,6 +39,10 @@ export function AskForm({
           maxLength={1000}
           disabled={disabled}
           autoComplete="off"
+          onKeyDown={(event) => {
+            // Hand the keyboard back to the shortcuts.
+            if (event.key === "Escape") event.currentTarget.blur();
+          }}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder={disabled ? "Add a document first" : "Ask about these documents"}
           className="min-w-0 flex-1 border-0 border-b-[1.5px] border-ink bg-transparent py-2.5 font-serif text-[22px] text-ink placeholder:text-muted disabled:opacity-60"
@@ -54,9 +60,10 @@ export function AskForm({
           Ask
         </button>
       </div>
-      <p className="mt-2.5 font-mono text-[11px] text-muted">
-        Every sentence has to quote its page
-      </p>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="m-0 font-mono text-[11px] text-muted">Every sentence has to quote its page</p>
+        <KeyHints />
+      </div>
     </form>
   );
 }

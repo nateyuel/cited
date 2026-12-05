@@ -117,7 +117,8 @@ export function AnswerView({
                     type="button"
                     data-note={`${index}-${citation.number}`}
                     aria-pressed={on}
-                    aria-label={`Citation ${citation.number}: ${citation.filename}, page ${citation.page}`}
+                    // Starts with the words on the button, so voice control can name it.
+                    aria-label={`[${citation.number}] p.${citation.page} ${shortName(citation.filename)}, open the quoted page`}
                     onClick={() => onSelect({ statement: index, key: citation.key })}
                     onFocus={() => onHover({ statement: index, key: citation.key })}
                     onBlur={() => onHover(null)}
@@ -127,7 +128,7 @@ export function AnswerView({
                         : "border-rule text-muted hover:border-muted"
                     }`}
                   >
-                    [{citation.number}] p.{citation.page}
+                    [{citation.number}] p.{citation.page}{" "}
                     <span className="block max-w-32 truncate text-[10px]">
                       {shortName(citation.filename)}
                     </span>

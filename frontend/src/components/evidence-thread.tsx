@@ -56,6 +56,11 @@ export function EvidenceThread({ from, to }: { from: string; to: string }) {
       className="pointer-events-none fixed inset-0 z-10 hidden size-full lg:block motion-reduce:hidden"
     >
       <path
+        // A new path for each pair, so the line is drawn again.
+        key={`${from} ${to}`}
+        pathLength={1}
+        strokeDasharray={1}
+        className="animate-[draw_240ms_ease-out]"
         d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`}
         fill="none"
         // A middle tone, visible both on the dark pane and on the white page.

@@ -56,12 +56,42 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  /* The page behind a modal dialog should not scroll under the finger. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
 }
 
 /* Draft ink settling into verified ink. */
 @keyframes settle {
   from {
     color: var(--draft);
+  }
+}
+
+/* A highlighter stroke, left to right. The margins keep the outline from being cut. */
+@keyframes swipe {
+  from {
+    clip-path: inset(-2px 100% -2px -2px);
+  }
+
+  to {
+    clip-path: inset(-2px);
+  }
+}
+
+/* The evidence thread, from the sentence towards the page. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The source sheet coming up on narrow screens. */
+@keyframes rise {
+  from {
+    transform: translateY(100%);
   }
 }
 

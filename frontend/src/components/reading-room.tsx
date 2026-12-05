@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import { numberCitations } from "@/lib/citations";
 import { useLibrary } from "@/lib/library";
 import { useSession } from "@/lib/session";
+import { useShortcuts } from "@/lib/shortcuts";
+import { NARROW, useMediaQuery } from "@/lib/use-media";
 import type { DocumentInfo } from "@/lib/types";
 
 import { AnswerView, DraftView, type Pick } from "./answer-view";
@@ -13,7 +15,7 @@ import { AskForm } from "./ask-form";
 import { EvidenceThread } from "./evidence-thread";
 import { FailureView, RefusalView } from "./outcomes";
 import { HistoryList, SessionRail } from "./session-rail";
-import { QuietPane, ReadingPane, SourcePane } from "./source-pane";
+import { QuietPane, ReadingPane, SourcePane, SourceSheet } from "./source-pane";
 
 // Offered only when the demo documents are loaded, because they are written for them.
 const DEMO = [
@@ -62,6 +64,64 @@ export function ReadingRoom() {
     hovered && shown && hovered.document_id === shown.document_id && hovered.page === shown.page;
   const thread = onShownPage ? hover : active;
   const threadNumber = numbered?.citations.find((c) => c.key === thread?.key)?.number;
+
+  // On a narrow screen the page is a sheet, opened by picking a citation.
+  const narrow = useMediaQuery(NARROW);
+  const [sheetFor, setSheetFor] = useState<unknown>(null);
+  // Once the page sits beside the answer the sheet is gone, and it stays gone.
+  if (!narrow && sheetFor !== null) setSheetFor(null);
+
+  /** Select a citation and put the keyboard on its margin note, where Enter opens it. */
+  function moveTo(statement: number, citation: number) {
+    const target = numbered!.byStatement[statement][citation];
+    choose({ statement, key: target.key });
+    window.document
+      .querySelector<HTMLElement>(`[data-note="${statement}-${target.number}"]`)
+      ?.focus();
+  }
+  /** Where the keyboard is: the focused margin note, or else the selection. */
+  function position() {
+    const note = window.document.activeElement?.getAttribute("data-note");
+    if (!numbered || !active) return null;
+    if (!note) return { ...active, onNote: false };
+    const [statement, number] = note.split("-").map(Number);
+    const key = numbered.byStatement[statement].find((c) => c.number === number)!.key;
+    return { statement, key, onNote: true };
+  }
+  // j and k pass over sentences that have nothing to cite.
+  function moveSentence(by: 1 | -1) {
+    const from = position();
+    if (!from) return;
+    const cited = numbered!.byStatement.flatMap((c, index) => (c.length > 0 ? [index] : []));
+    const at = cited.indexOf(from.statement);
+    // The first press only shows where the reader already is.
+    const next = from.onNote ? Math.min(Math.max(at + by, 0), cited.length - 1) : at;
+    const quoted = numbered!.byStatement[cited[next]].findIndex((c) => c.key === from.key);
+    moveTo(cited[next], cited[next] === from.statement ? quoted : 0);
+  }
+  function moveQuote(by: 1 | -1) {
+    const from = position();
+    if (!from) return;
+    const quotes = numbered!.byStatement[from.statement];
+    const at = quotes.findIndex((c) => c.key === from.key);
+    moveTo(from.statement, (at + by + quotes.length) % quotes.length);
+  }
+  useShortcuts({
+    "/": () => window.document.getElementById("ask")?.focus(),
+    j: () => moveSentence(1),
+    k: () => moveSentence(-1),
+    "[": () => moveQuote(-1),
+    "]": () => moveQuote(1),
+  });
+
+  const source = numbered &&
+    shown && {
+      citations: numbered.citations,
+      shown,
+      document: documents.find((d) => d.id === shown.document_id),
+      onPick: (key: string) => choose(pickFor(key)),
+      onHover: (key: string | null) => setHover(key ? pickFor(key) : null),
+    };
 
   return (
     <div className="flex flex-1 flex-col lg:flex-row lg:items-start">
@@ -128,12 +188,7 @@ export function ReadingRoom() {
               hoverKey={hover?.key}
               onSelect={(pick) => {
                 choose(pick);
-                // Stacked layout: the page is below the answer, so go to it.
-                if (window.matchMedia?.("(max-width: 63.99rem)").matches) {
-                  requestAnimationFrame(() =>
-                    document.querySelector("[data-source-pane]")?.scrollIntoView(),
-                  );
-                }
+                setSheetFor(view.answer);
               }}
               onHover={setHover}
             />
@@ -154,14 +209,12 @@ export function ReadingRoom() {
 
       {view.status === "writing" ? (
         <ReadingPane sources={view.sources} />
-      ) : numbered && shown ? (
-        <SourcePane
-          citations={numbered.citations}
-          shown={shown}
-          document={documents.find((d) => d.id === shown.document_id)}
-          onPick={(key) => choose(pickFor(key))}
-          onHover={(key) => setHover(key ? pickFor(key) : null)}
-        />
+      ) : source ? (
+        !narrow ? (
+          <SourcePane {...source} />
+        ) : (
+          sheetFor === answer && <SourceSheet {...source} onClose={() => setSheetFor(null)} />
+        )
       ) : view.status === "refused" || view.status === "answered" ? (
         <QuietPane
           title="Nothing to highlight"
