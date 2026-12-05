@@ -53,6 +53,8 @@ def test_run_retrieval_ranks_the_expected_page_for_each_question(client: TestCli
 
     by_id = {r.question_id: r for r in results}
     assert by_id["hit"].rank == 1
+    assert by_id["hit"].evidence_rank == 1
+    assert by_id["miss"].evidence_rank is None
     assert by_id["miss"].rank is None
     assert by_id["none"].rank is None
     assert not by_id["none"].answerable
@@ -81,3 +83,18 @@ def test_library_document_ids_reports_documents_that_are_not_ingested(
 ) -> None:
     with Session(get_engine()) as session, pytest.raises(LookupError, match=r"doc\.pdf"):
         library_document_ids(session, make_testset().documents)
+
+
+def test_summarize_reports_how_often_the_answer_text_was_retrieved() -> None:
+    results = [
+        QuestionResult("a", True, 1, 2.0, 10.0, evidence_rank=1),
+        QuestionResult("b", True, 1, 1.0, 20.0, evidence_rank=4),
+        QuestionResult("c", True, 2, 0.5, 30.0, evidence_rank=None),
+        QuestionResult("d", False, None, -3.0, 40.0),
+    ]
+
+    summary = summarize(results)
+
+    assert summary["hit@1"] == 0.667
+    assert summary["evidence@1"] == 0.333
+    assert summary["evidence@5"] == 0.667

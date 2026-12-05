@@ -5,9 +5,9 @@ from itertools import groupby
 
 from cited.ingest.blocks import Block, Rect
 
-# Chosen on the eval: 120 and 180 words were within noise, 280 and 400 retrieved worse. Smaller
-# chunks keep one list item or paragraph from being buried among unrelated ones.
-MAX_WORDS = 180
+# Chosen on the eval: 120 words puts the answer text in the top results at least as often as
+# 180, 280 or 400 words.
+MAX_WORDS = 120
 HEADING_MAX_WORDS = 12
 
 

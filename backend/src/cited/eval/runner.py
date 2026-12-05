@@ -6,7 +6,13 @@ from statistics import median
 
 from sqlalchemy.orm import Session
 
-from cited.eval.metrics import first_hit_rank, hit_rate, mean_reciprocal_rank, percentile
+from cited.eval.metrics import (
+    first_evidence_rank,
+    first_hit_rank,
+    hit_rate,
+    mean_reciprocal_rank,
+    percentile,
+)
 from cited.eval.testset import TestSet
 from cited.ingest.embed import Embedder
 from cited.retrieve.rerank import Reranker
@@ -24,6 +30,8 @@ class QuestionResult:
     rank: int | None
     top_score: float | None
     latency_ms: float
+    # Rank of the first chunk that contains the evidence quote, not just the page.
+    evidence_rank: int | None = None
 
 
 def run_retrieval(
@@ -57,8 +65,20 @@ def run_retrieval(
             if q.answerable
             else None
         )
+        evidence_rank = (
+            first_evidence_rank(hits, q.expected_doc or "", q.evidence or "")
+            if q.answerable
+            else None
+        )
         results.append(
-            QuestionResult(q.id, q.answerable, rank, hits[0].score if hits else None, latency_ms)
+            QuestionResult(
+                q.id,
+                q.answerable,
+                rank,
+                hits[0].score if hits else None,
+                latency_ms,
+                evidence_rank,
+            )
         )
     return results
 
@@ -66,6 +86,7 @@ def run_retrieval(
 def summarize(results: list[QuestionResult]) -> dict[str, object]:
     """Metrics over the answerable questions, plus timing and top scores for all."""
     ranks = [r.rank for r in results if r.answerable]
+    evidence_ranks = [r.evidence_rank for r in results if r.answerable]
     answerable_scores = [r.top_score for r in results if r.answerable and r.top_score is not None]
     unanswerable_scores = [
         r.top_score for r in results if not r.answerable and r.top_score is not None
@@ -75,6 +96,7 @@ def summarize(results: list[QuestionResult]) -> dict[str, object]:
         "questions": len(ranks),
         **{f"hit@{k}": round(hit_rate(ranks, k), 3) for k in KS},
         "mrr": round(mean_reciprocal_rank(ranks), 3),
+        **{f"evidence@{k}": round(hit_rate(evidence_ranks, k), 3) for k in KS},
         "latency_p50_ms": round(percentile(latencies, 50), 1),
         "latency_p95_ms": round(percentile(latencies, 95), 1),
         "median_top_score_answerable": _median(answerable_scores),

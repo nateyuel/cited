@@ -1,4 +1,10 @@
-from cited.eval.metrics import first_hit_rank, hit_rate, mean_reciprocal_rank, percentile
+from cited.eval.metrics import (
+    first_evidence_rank,
+    first_hit_rank,
+    hit_rate,
+    mean_reciprocal_rank,
+    percentile,
+)
 from cited.retrieve.search import Hit
 
 
@@ -38,3 +44,15 @@ def test_percentile_uses_the_nearest_rank() -> None:
 
     assert percentile(values, 50) == 50.0
     assert percentile(values, 95) == 95.0
+
+
+def test_evidence_rank_needs_the_answer_text_not_just_the_page() -> None:
+    def with_text(page: int, text: str) -> Hit:
+        return Hit(0, 0, "a.pdf", page, text, [], 0.0)
+
+    hits = [with_text(5, "intro to the section"), with_text(5, "the answer is forty-two")]
+
+    assert first_hit_rank(hits, "a.pdf", {5}) == 1
+    assert first_evidence_rank(hits, "a.pdf", "answer is  FORTY-two") == 2
+    assert first_evidence_rank(hits, "b.pdf", "answer is forty-two") is None
+    assert first_evidence_rank(hits, "a.pdf", "something absent") is None

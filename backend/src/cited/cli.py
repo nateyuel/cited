@@ -108,10 +108,11 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def format_table(summaries: dict[str, dict[str, object]]) -> str:
-    columns = [f"hit@{k}" for k in KS] + ["mrr", "latency_p50_ms", "latency_p95_ms"]
-    header = f"{'mode':<15}" + "".join(f"{c:>15}" for c in columns)
+    columns = [f"hit@{k}" for k in KS] + ["mrr"] + [f"evidence@{k}" for k in KS]
+    columns += ["latency_p50_ms"]
+    header = f"{'mode':<15}" + "".join(f"{c:>12}" for c in columns)
     rows = [
-        f"{mode:<15}" + "".join(f"{summary[c]!s:>15}" for c in columns)
+        f"{mode:<15}" + "".join(f"{summary[c]!s:>12}" for c in columns)
         for mode, summary in summaries.items()
     ]
     return "\n".join([header, *rows])
