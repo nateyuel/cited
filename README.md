@@ -2,7 +2,7 @@
 
 Ask your documents questions and get answers where every sentence cites the exact page it came from, with the passage highlighted. When the documents don't support an answer, Cited says so instead of guessing.
 
-> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, and a streaming answer API with checked citations, tried by hand with Groq and Gemini. Planned: a chat interface with a PDF viewer that highlights the cited passage, an answer-quality evaluation across models, and a hosted demo.
+> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, a streaming answer API with checked citations (tried by hand with Groq and Gemini), and a web app that shows each cited quote highlighted on its page. Planned: an answer-quality evaluation across models, an evaluation dashboard and a hosted demo.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ Requirements: Docker with Compose.
 docker compose up --build
 ```
 
-- App: http://localhost:3000 (add and browse documents under Library)
+- App: http://localhost:3000 (ask in the Reading room, add and browse documents under Library)
 - API health: http://localhost:8000/health
 - API docs: http://localhost:8000/docs
 

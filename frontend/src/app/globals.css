@@ -58,6 +58,19 @@
   }
 }
 
+/* Draft ink settling into verified ink. */
+@keyframes settle {
+  from {
+    color: var(--draft);
+  }
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* Small mono capitals that label a region, like a running head. */
 @utility eyebrow {
   font-family: var(--font-geist-mono);

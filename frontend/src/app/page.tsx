@@ -1,5 +1,5 @@
-import { HomeView } from "@/components/home-view";
+import { ReadingRoom } from "@/components/reading-room";
 
 export default function Home() {
-  return <HomeView />;
+  return <ReadingRoom />;
 }

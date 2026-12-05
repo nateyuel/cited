@@ -93,6 +93,7 @@ def _source(passage: Passage) -> dict[str, Any]:
         "filename": passage.filename,
         "page": passage.page,
         "text": passage.text,
+        "score": round(passage.score, 2),
     }
 
 

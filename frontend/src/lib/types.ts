@@ -15,6 +15,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
+  score: number;
 };
 
 export type Highlight = {
@@ -24,7 +25,7 @@ export type Highlight = {
   exact: boolean;
 };
 
-export type Citation = Omit<Source, "text"> & {
+export type Citation = Omit<Source, "text" | "score"> & {
   quote: string;
   highlight: Highlight | null;
 };

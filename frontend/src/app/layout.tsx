@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 
 import { Header } from "@/components/header";
 import { LibraryProvider } from "@/lib/library";
+import { SessionProvider } from "@/lib/session";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
@@ -35,8 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <LibraryProvider>
-          <Header />
-          {children}
+          <SessionProvider>
+            <Header />
+            {children}
+          </SessionProvider>
         </LibraryProvider>
       </body>
     </html>

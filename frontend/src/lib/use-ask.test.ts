@@ -12,6 +12,7 @@ const SOURCE = {
   filename: "doc.pdf",
   page: 3,
   text: "Risk is a composite measure.",
+  score: 2.5,
 };
 const ANSWER = { statements: [], rejected_citations: 0 };
 

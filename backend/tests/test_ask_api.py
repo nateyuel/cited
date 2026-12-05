@@ -70,6 +70,7 @@ def test_a_cited_answer_streams_with_a_verified_highlighted_citation(client: Tes
     assert names(events) == ["sources", "token", "token", "token", "answer", "done"]
     [source] = events[0][1]
     assert (source["ref"], source["filename"], source["page"]) == (1, "risk.pdf", 1)
+    assert isinstance(source["score"], float)
     [statement] = events[-2][1]["statements"]
     assert statement["supported"]
     [citation] = statement["citations"]

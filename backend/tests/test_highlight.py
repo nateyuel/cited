@@ -1,3 +1,6 @@
+import pymupdf
+import pytest
+
 from cited.answer.citations import Citation, Passage
 from cited.answer.highlight import HighlightLocator
 from tests.pdfs import make_pdf
@@ -76,3 +79,22 @@ def test_a_quote_with_a_typographic_hyphen_is_still_located() -> None:
 
     assert highlight is not None
     assert highlight.exact
+
+
+def test_rectangles_on_a_rotated_page_match_the_page_as_displayed() -> None:
+    doc = pymupdf.open(stream=make_pdf([[SENTENCE]]), filetype="pdf")
+    upright = doc[0].search_for("composite measure of an event")[0]
+    doc[0].set_rotation(90)
+    pdfs = {1: doc.tobytes()}
+    doc.close()
+
+    with HighlightLocator(pdfs) as locator:
+        highlight = locator.locate(citation("composite measure of an event"))
+
+    assert highlight is not None
+    assert highlight.page_width > highlight.page_height
+    x0, y0, x1, y1 = highlight.rects[0]
+    # A quarter turn clockwise: the line now runs downwards near the right edge.
+    assert y1 - y0 > x1 - x0
+    assert x1 == pytest.approx(highlight.page_width - upright.y0, abs=0.5)
+    assert y0 == pytest.approx(upright.x0, abs=0.5)

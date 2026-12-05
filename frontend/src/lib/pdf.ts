@@ -1,4 +1,8 @@
 // PDF.js, loaded only in the browser and only when a page is first drawn.
+import type { PDFDocumentProxy } from "pdfjs-dist";
+
+import { pdfUrl } from "./client";
+
 // The legacy build supports browsers without the newest JavaScript features.
 
 type PdfJs = typeof import("pdfjs-dist");
@@ -22,4 +26,20 @@ export function loadPdfJs(): Promise<PdfJs> {
     return pdfjs;
   });
   return library;
+}
+
+const documents = new Map<number, Promise<PDFDocumentProxy>>();
+
+/** One copy of each document, so turning between citations does not download it again. */
+export function openDocument(documentId: number): Promise<PDFDocumentProxy> {
+  let document = documents.get(documentId);
+  if (!document) {
+    document = loadPdfJs().then(
+      (pdfjs) => pdfjs.getDocument({ url: pdfUrl(documentId), ...PDF_ASSETS }).promise,
+    );
+    documents.set(documentId, document);
+    // A failure must not be remembered, so the next attempt tries again.
+    document.catch(() => documents.delete(documentId));
+  }
+  return document;
 }

@@ -28,7 +28,10 @@ const CONNECTION_LOST: AskError = {
   message: "The connection dropped before the answer was complete. Ask again.",
 };
 
-export function useAsk() {
+/** A question that has reached its end, one way or another. */
+export type Settled = Extract<AskState, { status: "answered" | "refused" | "failed" }>;
+
+export function useAsk(onSettled?: (state: Settled) => void) {
   const [state, setState] = useState<AskState>({ status: "idle" });
   const current = useRef<AbortController | null>(null);
 
@@ -40,7 +43,11 @@ export function useAsk() {
     current.current = controller;
     // A newer question replaces this one; nothing from it may reach the screen after that.
     const show = (next: AskState) => {
-      if (current.current === controller && !controller.signal.aborted) setState(next);
+      if (current.current !== controller || controller.signal.aborted) return;
+      setState(next);
+      if (next.status === "answered" || next.status === "refused" || next.status === "failed") {
+        onSettled?.(next);
+      }
     };
     const started = performance.now();
     const seconds = () => (performance.now() - started) / 1000;
@@ -84,7 +91,7 @@ export function useAsk() {
           : CONNECTION_LOST;
       show({ status: "failed", question, error: failure });
     }
-  }, []);
+  }, [onSettled]);
 
   const reset = useCallback(() => {
     current.current?.abort();

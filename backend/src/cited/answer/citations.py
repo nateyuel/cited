@@ -35,6 +35,7 @@ class Passage:
     page: int
     text: str
     bboxes: list[Rect]
+    score: float = 0.0
 
     @classmethod
     def from_hit(cls, ref: int, hit: Hit) -> "Passage":
@@ -46,6 +47,7 @@ class Passage:
             page=hit.page,
             text=hit.text,
             bboxes=[(b[0], b[1], b[2], b[3]) for b in hit.bboxes],
+            score=hit.score,
         )
 
 

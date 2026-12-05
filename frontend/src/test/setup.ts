@@ -12,3 +12,12 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.open = false;
   this.dispatchEvent(new Event("close"));
 };
+
+// Nor these, which the evidence thread and the source pane use.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.CSS ??= { escape: (value: string) => value } as typeof CSS;
+Element.prototype.scrollBy ??= () => {};
