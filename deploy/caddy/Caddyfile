@@ -1,0 +1,33 @@
+# SITE_ADDRESS is a host name (Caddy then gets and renews a certificate for it), or
+# something like http://localhost for a rehearsal without TLS.
+{$SITE_ADDRESS} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The interactive API pages expect to live at the root; they are for development.
+	@docs path /api/docs /api/redoc /api/openapi.json
+	handle @docs {
+		respond 404
+	}
+
+	handle_path /api/* {
+		# A little above the demo's upload limit, so an oversized body is cut off here
+		# instead of being read into the backend.
+		request_body {
+			max_size 11MB
+		}
+		# Answers are streamed. They are not compressed, and Caddy flushes event
+		# streams as they arrive.
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy frontend:3000
+	}
+}

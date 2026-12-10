@@ -3,6 +3,8 @@
 from functools import lru_cache
 from typing import Protocol
 
+from cited.inference import MODEL_LOCK
+
 MODEL_NAME = "Xenova/ms-marco-MiniLM-L-6-v2"
 
 
@@ -19,7 +21,8 @@ class FastReranker:
         self._model = TextCrossEncoder(MODEL_NAME)
 
     def score(self, query: str, texts: list[str]) -> list[float]:
-        return [float(s) for s in self._model.rerank(query, texts)]
+        with MODEL_LOCK:
+            return [float(s) for s in self._model.rerank(query, texts)]
 
 
 @lru_cache

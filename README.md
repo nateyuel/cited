@@ -61,6 +61,20 @@ Locally, whoever can reach the app owns the library. `DEMO_MODE=true` in `backen
 
 Visitors are told apart by a random id their browser keeps and sends as `X-Visitor-Id`. It separates uploads; it is not authentication. Set `TRUST_PROXY=true` only behind a reverse proxy you run, so that the limits see the real client address.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    pdf[PDF upload] --> ingest[Parse and chunk by page] --> db[(Postgres + pgvector)]
+    question[Question] --> search[Vector and keyword search, then rerank] --> gate{Relevant enough?}
+    db --> search
+    gate -- no --> refuse[Say so, show the closest passages]
+    gate -- yes --> model[Model writes, quoting its passages]
+    model --> check[Server checks every quote] --> answer[Answer with pages highlighted]
+```
+
+The web app is Next.js and the API is FastAPI. On a server, Caddy serves both from one address over HTTPS; [docs/deploy.md](docs/deploy.md) has the setup and a one-command deploy.
+
 ## Develop
 
 Backend (Python 3.12, [uv](https://docs.astral.sh/uv/)):

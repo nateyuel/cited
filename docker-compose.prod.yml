@@ -1,0 +1,96 @@
+# The public server. A file of its own rather than an override of docker-compose.yml,
+# so that a port published for development can never carry over by merging.
+# Only Caddy is reachable from outside.
+name: cited-prod
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.10-alpine
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in the env file}
+    volumes:
+      # The folder, not the file, so a reload sees the version just checked out.
+      - ./deploy/caddy:/etc/caddy:ro
+      # Certificates live here. Losing it means asking for new ones, which is rate limited.
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    <<: *service
+    build:
+      context: ./frontend
+      args:
+        # The app and the API share one address; Caddy sends /api/ to the backend.
+        NEXT_PUBLIC_API_URL: /api
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  backend:
+    <<: *service
+    build: ./backend
+    env_file:
+      - ${ENV_FILE:-/srv/cited/.env}
+    environment:
+      DATABASE_URL: postgresql+psycopg://cited:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}@db:5432/cited
+      DEMO_MODE: "true"
+      # Safe because only Caddy can reach this service, and it sets the header itself.
+      TRUST_PROXY: "true"
+    volumes:
+      # What `cited eval fetch` and `ingest` read and write.
+      - ./eval/testset.json:/eval/testset.json:ro
+      - library:/eval/library
+    mem_limit: 2560m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # Migrations and loading both models happen before the first request is served.
+      start_period: 180s
+
+  db:
+    <<: *service
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: cited
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}
+      POSTGRES_DB: cited
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cited -d cited"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:
+  library:
+  caddy-data:
+  caddy-config:
