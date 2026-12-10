@@ -84,7 +84,8 @@ def create_app() -> FastAPI:
             upload_ttl_hours=settings.demo_upload_ttl_hours,
         )
 
-    @app.get("/health")
+    # Uptime monitors often ask with HEAD, which a GET route alone refuses with 405.
+    @app.api_route("/health", methods=["GET", "HEAD"])
     def health(response: Response) -> Health:
         if database_ready():
             return Health(status="ok", database="ok")

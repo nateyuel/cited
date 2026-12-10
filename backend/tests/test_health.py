@@ -21,3 +21,11 @@ def test_health_reports_unavailable_when_the_database_is_not_ready(
 
     assert response.status_code == 503
     assert response.json() == {"status": "degraded", "database": "unavailable"}
+
+
+def test_health_answers_a_head_request_as_monitors_send_it(monkeypatch: MonkeyPatch) -> None:
+    client = TestClient(create_app())
+    assert client.head("/health").status_code == 200
+
+    monkeypatch.setattr(app_module, "database_ready", lambda: False)
+    assert client.head("/health").status_code == 503
