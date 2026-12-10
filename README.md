@@ -2,7 +2,9 @@
 
 Ask your documents questions and get answers where every sentence cites the exact page it came from, with the passage highlighted. When the documents don't support an answer, Cited says so instead of guessing.
 
-> Work in progress. Done: PDF ingestion, hybrid retrieval with a measured eval, a streaming answer API with checked citations (measured with Groq and Gemini), a web app that shows each cited quote highlighted on its page, and an evaluation page covering retrieval and answers. Planned: a hosted demo.
+**Live demo: [cited.austriaeast.cloudapp.azure.com](https://cited.austriaeast.cloudapp.azure.com)**
+
+Ask about the two NIST frameworks already loaded (AI RMF 1.0 and CSF 2.0), or add a PDF of your own: it is visible only to your browser and deleted after 24 hours. The [evaluation page](https://cited.austriaeast.cloudapp.azure.com/eval) shows how retrieval and answers were measured.
 
 ## Run locally
 
