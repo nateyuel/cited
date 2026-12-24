@@ -144,3 +144,41 @@ def test_a_typographic_hyphen_matches_the_plain_one_in_the_passage() -> None:
 
     assert answer.statements[0].supported
     assert answer.rejected_citations == 0
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        '【c1: "composite measure of an event"】',
+        '【c1: "composite measure of an event"}',
+        '[c1: "composite measure of an event"}',
+    ],
+)
+def test_the_brackets_gpt_oss_writes_are_read_too(marker: str) -> None:
+    answer = verify(f"Risk combines probability and impact. {marker}")
+
+    [statement] = answer.statements
+    assert statement.supported
+    assert statement.text == "Risk combines probability and impact."
+
+
+def test_other_brackets_do_not_loosen_the_check() -> None:
+    answer = verify('Risk is invented here. 【c1: "an invented quote of words"】')
+
+    [statement] = answer.statements
+    assert not statement.supported
+    assert answer.rejected_citations == 1
+
+
+def test_a_bare_reference_in_native_brackets_is_removed() -> None:
+    [statement] = verify("Risk matters 【c1】.").statements
+
+    assert statement.text == "Risk matters ."
+    assert not statement.supported
+
+
+def test_a_quote_shortened_with_an_ellipsis_is_not_word_for_word() -> None:
+    answer = verify('Risk combines both. [c1: "composite measure … probability of occurring"]')
+
+    assert not answer.statements[0].supported
+    assert answer.rejected_citations == 1

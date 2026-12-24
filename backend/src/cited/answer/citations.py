@@ -3,6 +3,10 @@
 The model ends each sentence with `[c3: "words copied from passage c3"]`. A citation
 counts only if those words really appear in that passage, so a model cannot invent
 a source: a fabricated quote is dropped and its sentence is marked unsupported.
+
+gpt-oss sometimes writes its own native brackets instead, `【c3: "..."】`, or closes
+with `}`. Those are read too: the brackets carry no meaning, and the quote is still
+checked word for word.
 """
 
 import re
@@ -16,8 +20,8 @@ MIN_QUOTE_WORDS = 4
 
 _OPEN = '"“'
 _CLOSE = '"”'
-_CITATION = re.compile(rf"\[c(\d+)\s*:\s*[{_OPEN}](.+?)[{_CLOSE}]\s*\]", re.DOTALL)
-_BARE_REFERENCE = re.compile(r"\[c\d+\]")
+_CITATION = re.compile(rf"[\[【]c(\d+)\s*:\s*[{_OPEN}](.+?)[{_CLOSE}]\s*[\]】}}]", re.DOTALL)
+_BARE_REFERENCE = re.compile(r"[\[【]c\d+[\]】]")
 _PLACEHOLDER = re.compile(r"\x00(\d+)\x00")
 _PLACEHOLDER_AND_SPACE_BEFORE = re.compile(r"\s*\x00\d+\x00")
 _LEADING_PLACEHOLDERS = re.compile(r"^(?:\x00\d+\x00\s*)+")

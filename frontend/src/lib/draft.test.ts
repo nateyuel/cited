@@ -15,6 +15,14 @@ describe("draftText", () => {
     }
   });
 
+  it("removes markers in the 【 】 brackets some models use, as they stream", () => {
+    const native = 'Tiers vary【c3: "rigor of an organization"}. They progress【c1】.';
+    expect(draftText(native)).toBe("Tiers vary. They progress.");
+    for (let end = 0; end <= native.length; end++) {
+      expect(draftText(native.slice(0, end))).not.toMatch(/【|["“”]/);
+    }
+  });
+
   it("keeps brackets that are not citations", () => {
     expect(draftText("See [GV.OC-01] for details")).toBe("See [GV.OC-01] for details");
   });
