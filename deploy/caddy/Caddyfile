@@ -31,3 +31,6 @@
 		reverse_proxy frontend:3000
 	}
 }
+
+# Other projects on the same server. None is fine.
+import /sites/*.caddy

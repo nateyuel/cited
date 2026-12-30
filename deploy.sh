@@ -32,6 +32,7 @@ main() {
     [ -f /srv/cited/.env ] || { echo "no /srv/cited/.env; run deploy/set-keys.sh first" >&2; exit 1; }
     git fetch -q origin
     git checkout -q --detach "$1"
+    docker network inspect edge > /dev/null 2>&1 || docker network create edge > /dev/null
     deploy/compose.sh build
     deploy/compose.sh up -d --remove-orphans --wait --wait-timeout 600
     deploy/compose.sh exec -T caddy caddy reload --config /etc/caddy/Caddyfile

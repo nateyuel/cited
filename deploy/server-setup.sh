@@ -54,7 +54,7 @@ main() {
         'Unattended-Upgrade::Automatic-Reboot-Time "02:00";' > /etc/apt/apt.conf.d/52cited-reboot
 
     echo "== application"
-    install -d -o "$user" -g "$user" "$ROOT" "$ROOT/backups"
+    install -d -o "$user" -g "$user" "$ROOT" "$ROOT/backups" /srv/sites
     if [ ! -d "$ROOT/app/.git" ]; then
         sudo -u "$user" git clone -q "$REPOSITORY" "$ROOT/app"
     fi
