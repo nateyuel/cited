@@ -89,5 +89,7 @@ jobs:
           shellcheck deploy.sh deploy/*.sh
           printf 'SITE_ADDRESS=http://localhost\nPOSTGRES_PASSWORD=ci\n' > /tmp/prod.env
           export ENV_FILE=/tmp/prod.env
+          # Made on the server by deploy.sh.
+          docker network create edge
           deploy/compose.sh config --quiet
           deploy/compose.sh run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
